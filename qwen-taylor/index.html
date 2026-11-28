@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Approximations de Taylor — Application Interactive</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #273449;
+    --accent: #38bdf8;
+    --accent-2: #a78bfa;
+    --accent-3: #f472b6;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --border: #334155;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+    padding: 20px;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+  header {
+    text-align: center;
+    padding: 30px 20px;
+    background: linear-gradient(135deg, rgba(56,189,248,0.15), rgba(167,139,250,0.15));
+    border-radius: 16px;
+    margin-bottom: 30px;
+    border: 1px solid var(--border);
+  }
+  header h1 {
+    font-size: 2.4em;
+    background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent-3));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 10px;
+  }
+  header p { color: var(--muted); font-size: 1.1em; }
+
+  section {
+    background: var(--panel);
+    border-radius: 14px;
+    padding: 25px;
+    margin-bottom: 25px;
+    border: 1px solid var(--border);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  section h2 {
+    color: var(--accent);
+    margin-bottom: 15px;
+    font-size: 1.6em;
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 10px;
+  }
+  section h3 {
+    color: var(--accent-2);
+    margin: 15px 0 10px;
+    font-size: 1.2em;
+  }
+  .formula {
+    background: var(--panel-2);
+    padding: 15px 20px;
+    border-radius: 10px;
+    border-left: 4px solid var(--accent);
+    font-family: 'Cambria Math', 'Times New Roman', serif;
+    font-size: 1.15em;
+    margin: 15px 0;
+    overflow-x: auto;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    align-items: center;
+    margin: 15px 0;
+    padding: 15px;
+    background: var(--panel-2);
+    border-radius: 10px;
+  }
+  .control-group { display: flex; flex-direction: column; gap: 5px; }
+  .control-group label {
+    font-size: 0.9em;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .control-group input[type="range"] {
+    width: 180px;
+    accent-color: var(--accent);
+  }
+  .btn {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: white;
+    border: none;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(56,189,248,0.4); }
+  .btn-sm { padding: 5px 10px; font-size: 0.85em; }
+  .value-display {
+    background: var(--bg);
+    padding: 4px 12px;
+    border-radius: 6px;
+    font-family: monospace;
+    font-weight: bold;
+    color: var(--accent);
+    min-width: 40px;
+    text-align: center;
+  }
+  canvas {
+    display: block;
+    background: #0b1220;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    width: 100%;
+    max-width: 100%;
+  }
+  .canvas-wrap {
+    position: relative;
+    margin: 15px 0;
+  }
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 10px;
+    font-size: 0.9em;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-color {
+    width: 20px;
+    height: 3px;
+    border-radius: 2px;
+  }
+  .tabs {
+    display: flex;
+    gap: 5px;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+  }
+  .tab {
+    background: var(--panel-2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .tab.active {
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color: white;
+    border-color: transparent;
+  }
+  .exercise {
+    background: var(--panel-2);
+    border-radius: 10px;
+    padding: 18px;
+    margin: 12px 0;
+    border-left: 4px solid var(--warning);
+  }
+  .exercise-q { font-weight: 600; margin-bottom: 10px; color: var(--warning); }
+  .solution {
+    background: var(--bg);
+    padding: 12px 15px;
+    border-radius: 8px;
+    margin-top: 10px;
+    border-left: 3px solid var(--success);
+    display: none;
+  }
+  .solution.show { display: block; }
+  .solution-title {
+    color: var(--success);
+    font-weight: bold;
+    margin-bottom: 8px;
+  }
+  .note {
+    background: rgba(56,189,248,0.1);
+    border: 1px solid rgba(56,189,248,0.3);
+    padding: 12px 15px;
+    border-radius: 8px;
+    margin: 10px 0;
+    font-size: 0.95em;
+  }
+  .note strong { color: var(--accent); }
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  @media (max-width: 768px) {
+    .grid-2 { grid-template-columns: 1fr; }
+    header h1 { font-size: 1.8em; }
+  }
+  .math { font-family: 'Cambria Math', 'Times New Roman', serif; }
+  .tag {
+    display: inline-block;
+    background: var(--accent);
+    color: var(--bg);
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.8em;
+    font-weight: bold;
+    margin-right: 6px;
+  }
+  footer {
+    text-align: center;
+    padding: 20px;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+  <h1>📐 Approximations de Taylor</h1>
+  <p>Application interactive — Cours d'Analyse Mathématique</p>
+</header>
+
+<!-- INTRODUCTION -->
+<section>
+  <h2>🎯 Motivation</h2>
+  <p>Les <strong>polynômes</strong> sont les fonctions les plus simples à manipuler en calcul : leurs dérivées et intégrales se calculent exactement et rapidement. L'idée de Taylor est d'<strong>approcher une fonction compliquée</strong> par un polynôme au voisinage d'un point.</p>
+  <div class="note">
+    <strong>Exemple du cours :</strong> La fonction f(x) = eˣ/(x−1) · ln(1+x²) et le polynôme p(x) = x² − x³ − x⁴ sont extrêmement proches au voisinage de x = 0.
+  </div>
+</section>
+
+<!-- THÉORÈME -->
+<section>
+  <h2>📖 Théorème de Taylor</h2>
+  <p>Pour toute fonction <span class="math">f</span> suffisamment dérivable, son <strong>approximation de Taylor d'ordre n</strong> au voisinage de <span class="math">x = a</span> est :</p>
+  <div class="formula">
+    P<sub>n</sub>(x) = f(a) + f'(a)(x−a) + f''(a)/2! · (x−a)² + ... + f<sup>(n)</sup>(a)/n! · (x−a)<sup>n</sup>
+    <br><br>
+    <strong style="color:var(--accent-2)">Formule compacte :</strong> &nbsp; P<sub>n</sub>(x) = Σ<sub>i=0..n</sub> f<sup>(i)</sup>(a)/i! · (x−a)<sup>i</sup>
+  </div>
+  <div class="note">
+    <strong>Cas particuliers :</strong><br>
+    • <span class="math">P<sub>0</sub>(x) = f(a)</span> — valeur constante<br>
+    • <span class="math">P<sub>1</sub>(x) = f(a) + f'(a)(x−a)</span> — droite tangente (approximation linéaire)<br>
+    • Plus <span class="math">n</span> est grand, plus l'approximation est précise au voisinage de <span class="math">a</span>.
+  </div>
+</section>
+
+<!-- EXEMPLE 1 : e^x -->
+<section>
+  <h2>🔬 Exemple 1 : f(x) = eˣ autour de x = 0</h2>
+  <p>Pour <span class="math">f(x) = eˣ</span>, toutes les dérivées valent <span class="math">eˣ</span>, donc <span class="math">f<sup>(i)</sup>(0) = 1</span> pour tout i.</p>
+  <div class="controls">
+    <div class="control-group">
+      <label>Ordre n : <span class="value-display" id="n1-val">3</span></label>
+      <input type="range" id="n1" min="0" max="10" value="3">
+    </div>
+    <div class="control-group">
+      <label>Plage x : <span class="value-display" id="r1-val">4</span></label>
+      <input type="range" id="r1" min="1" max="10" value="4" step="0.5">
+    </div>
+    <button class="btn" onclick="toggleP1()">Afficher/Masquer P<sub>n</sub></button>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="canvas1" width="800" height="400"></canvas>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><span class="legend-color" style="background:#f472b6"></span> f(x) = eˣ</div>
+    <div class="legend-item"><span class="legend-color" style="background:#38bdf8"></span> P<sub>n</sub>(x)</div>
+    <div class="legend-item"><span class="legend-color" style="background:#fbbf24"></span> Tangente P<sub>1</sub></div>
+  </div>
+  <div class="formula" id="formula1"></div>
+</section>
+
+<!-- EXEMPLE 2 : ln(x) -->
+<section>
+  <h2>🔬 Exemple 2 : f(x) = ln(x) autour de x = 1</h2>
+  <div class="controls">
+    <div class="control-group">
+      <label>Ordre n : <span class="value-display" id="n2-val">3</span></label>
+      <input type="range" id="n2" min="0" max="8" value="3">
+    </div>
+    <div class="control-group">
+      <label>Point a : <span class="value-display" id="a2-val">1</span></label>
+      <input type="range" id="a2" min="0.5" max="3" value="1" step="0.1">
+    </div>
+    <button class="btn" onclick="toggleP2()">Afficher/Masquer P<sub>n</sub></button>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="canvas2" width="800" height="400"></canvas>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><span class="legend-color" style="background:#f472b6"></span> f(x) = ln(x)</div>
+    <div class="legend-item"><span class="legend-color" style="background:#38bdf8"></span> P<sub>n</sub>(x)</div>
+    <div class="legend-item"><span class="legend-color" style="background:#fbbf24"></span> Tangente</div>
+  </div>
+  <div class="formula" id="formula2"></div>
+</section>
+
+<!-- EXEMPLE 3 : Gaussienne -->
+<section>
+  <h2>🔔 Exemple 3 : Courbe en cloche g(x) = e<sup>−x²</sup></h2>
+  <p>La gaussienne est fondamentale en statistiques. Comparons l'approximation linéaire et quadratique.</p>
+  <div class="controls">
+    <div class="control-group">
+      <label>Ordre n : <span class="value-display" id="n3-val">2</span></label>
+      <input type="range" id="n3" min="0" max="8" value="2">
+    </div>
+    <button class="btn" onclick="toggleP3()">Afficher/Masquer P<sub>n</sub></button>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="canvas3" width="800" height="400"></canvas>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><span class="legend-color" style="background:#f472b6"></span> g(x) = e<sup>−x²</sup></div>
+    <div class="legend-item"><span class="legend-color" style="background:#38bdf8"></span> P<sub>n</sub>(x)</div>
+    <div class="legend-item"><span class="legend-color" style="background:#fbbf24"></span> L(x) = 1 (tangente)</div>
+    <div class="legend-item"><span class="legend-color" style="background:#34d399"></span> Q(x) = 1 − x² (quadratique)</div>
+  </div>
+  <div class="formula" id="formula3"></div>
+</section>
+
+<!-- SKETCH -->
+<section>
+  <h2>✏️ Esquisse d'une fonction à partir de son polynôme de Taylor</h2>
+  <p>Le signe de <span class="math">P<sub>n</sub>(x) − P<sub>1</sub>(x)</span> indique si la fonction est au-dessus ou en-dessous de sa tangente.</p>
+  <div class="controls">
+    <div class="control-group">
+      <label>Exemple :</label>
+      <div class="tabs">
+        <button class="tab active" onclick="setSketch(0, this)">h(x) : h(1)=2, h'(1)=3, h⁽⁵⁾(1)=4</button>
+        <button class="tab" onclick="setSketch(1, this)">g(x) : g(−2)=2, g⁽⁵⁾(−2)=−2</button>
+      </div>
+    </div>
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="canvas4" width="800" height="400"></canvas>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><span class="legend-color" style="background:#f472b6"></span> Fonction (esquisse)</div>
+    <div class="legend-item"><span class="legend-color" style="background:#fbbf24"></span> Tangente P<sub>1</sub></div>
+    <div class="legend-item"><span class="legend-color" style="background:#38bdf8"></span> P<sub>5</sub>(x)</div>
+  </div>
+  <div class="note" id="sketch-note"></div>
+</section>
+
+<!-- EXERCICES -->
+<section>
+  <h2>📝 Exercices corrigés</h2>
+
+  <div class="exercise">
+    <div class="exercise-q"><span class="tag">Ex. 1</span> Calculer le développement de Taylor d'ordre 4 de f(x) = sin(x) autour de x = 0.</div>
+    <button class="btn btn-sm" onclick="toggleSol('s1')">Voir la solution</button>
+    <div class="solution" id="s1">
+      <div class="solution-title">✅ Solution</div>
+      <p>On calcule les dérivées en 0 :</p>
+      <p>f(0) = 0, f'(0) = cos(0) = 1, f''(0) = −sin(0) = 0, f'''(0) = −cos(0) = −1, f⁽⁴⁾(0) = sin(0) = 0</p>
+      <div class="formula">P<sub>4</sub>(x) = x − x³/3!</div>
+      <p>Donc <strong>P<sub>4</sub>(x) = x − x³/6</strong></p>
+    </div>
+  </div>
+
+  <div class="exercise">
+    <div class="exercise-q"><span class="tag">Ex. 2</span> Calculer P<sub>3</sub>(x) pour f(x) = √x autour de a = 4.</div>
+    <button class="btn btn-sm" onclick="toggleSol('s2')">Voir la solution</button>
+    <div class="solution" id="s2">
+      <div class="solution-title">✅ Solution</div>
+      <p>f(x) = x<sup>1/2</sup>, f(4) = 2</p>
+      <p>f'(x) = 1/(2√x), f'(4) = 1/4</p>
+      <p>f''(x) = −1/(4x<sup>3/2</sup>), f''(4) = −1/32</p>
+      <p>f'''(x) = 3/(8x<sup>5/2</sup>), f'''(4) = 3/256</p>
+      <div class="formula">P<sub>3</sub>(x) = 2 + 1/4·(x−4) − 1/64·(x−4)² + 1/512·(x−4)³</div>
+    </div>
+  </div>
+
+  <div class="exercise">
+    <div class="exercise-q"><span class="tag">Ex. 3</span> Approximer e<sup>0.1</sup> en utilisant P<sub>3</sub>(x) de eˣ autour de 0.</div>
+    <button class="btn btn-sm" onclick="toggleSol('s3')">Voir la solution</button>
+    <div class="solution" id="s3">
+      <div class="solution-title">✅ Solution</div>
+      <p>P<sub>3</sub>(x) = 1 + x + x²/2 + x³/6</p>
+      <p>P<sub>3</sub>(0.1) = 1 + 0.1 + 0.01/2 + 0.001/6 = 1 + 0.1 + 0.005 + 0.000166... ≈ <strong>1.10517</strong></p>
+      <p>Valeur exacte : e<sup>0.1</sup> ≈ 1.10517... — l'approximation est excellente !</p>
+    </div>
+  </div>
+
+  <div class="exercise">
+    <div class="exercise-q"><span class="tag">Ex. 4</span> Calculer P<sub>2</sub>(x) pour f(x) = cos(x) autour de a = π/2.</div>
+    <button class="btn btn-sm" onclick="toggleSol('s4')">Voir la solution</button>
+    <div class="solution" id="s4">
+      <div class="solution-title">✅ Solution</div>
+      <p>f(π/2) = 0, f'(π/2) = −sin(π/2) = −1, f''(π/2) = −cos(π/2) = 0</p>
+      <div class="formula">P<sub>2</sub>(x) = 0 − 1·(x − π/2) + 0 = <strong>−(x − π/2)</strong></div>
+      <p>Remarque : P<sub>2</sub> = P<sub>1</sub> ici car f''(π/2) = 0.</p>
+    </div>
+  </div>
+
+  <div class="exercise">
+    <div class="exercise-q"><span class="tag">Ex. 5</span> Soit h(x) telle que h(0)=1, h'(0)=−2, h''(0)=3. Esquisser h au voisinage de 0.</div>
+    <button class="btn btn-sm" onclick="toggleSol('s5')">Voir la solution</button>
+    <div class="solution" id="s5">
+      <div class="solution-title">✅ Solution</div>
+      <p>P<sub>2</sub>(x) = 1 − 2x + (3/2)x²</p>
+      <p>La tangente est L(x) = 1 − 2x (pente négative).</p>
+      <p>P<sub>2</sub>(x) − L(x) = (3/2)x² ≥ 0 pour tout x ≠ 0.</p>
+      <p>Donc <strong>h(x) est au-dessus de sa tangente</strong> des deux côtés de 0 (concavité vers le haut car h''(0) = 3 > 0).</p>
+    </div>
+  </div>
+
+  <div class="exercise">
+    <div class="exercise-q"><span class="tag">Ex. 6</span> Calculer P<sub>4</sub>(x) pour f(x) = 1/(1−x) autour de x = 0.</div>
+    <button class="btn btn-sm" onclick="toggleSol('s6')">Voir la solution</button>
+    <div class="solution" id="s6">
+      <div class="solution-title">✅ Solution</div>
+      <p>f(x) = (1−x)<sup>−1</sup>, f(0) = 1</p>
+      <p>f'(x) = (1−x)<sup>−2</sup>, f'(0) = 1</p>
+      <p>f''(x) = 2(1−x)<sup>−3</sup>, f''(0) = 2</p>
+      <p>f'''(x) = 6(1−x)<sup>−4</sup>, f'''(0) = 6</p>
+      <p>f⁽⁴⁾(x) = 24(1−x)<sup>−5</sup>, f⁽⁴⁾(0) = 24</p>
+      <div class="formula">P<sub>4</sub>(x) = 1 + x + x² + x³ + x⁴</div>
+      <p>C'est la somme partielle de la série géométrique !</p>
+    </div>
+  </div>
+</section>
+
+<!-- CALCULATEUR -->
+<section>
+  <h2>🧮 Calculateur libre</h2>
+  <p>Entrez une fonction et calculez son approximation de Taylor.</p>
+  <div class="controls">
+    <div class="control-group" style="flex:1; min-width:200px;">
+      <label>Fonction f(x) :</label>
+      <input type="text" id="customFunc" value="Math.exp(x)" style="width:100%; padding:8px; background:var(--bg); border:1px solid var(--border); color:var(--text); border-radius:6px; font-family:monospace;">
+    </div>
+    <div class="control-group">
+      <label>Point a : <span class="value-display" id="ac-val">0</span></label>
+      <input type="range" id="ac" min="-3" max="3" value="0" step="0.1">
+    </div>
+    <div class="control-group">
+      <label>Ordre n : <span class="value-display" id="nc-val">5</span></label>
+      <input type="range" id="nc" min="0" max="10" value="5">
+    </div>
+    <button class="btn" onclick="drawCustom()">Calculer</button>
+  </div>
+  <div class="note">
+    <strong>Syntaxe JS :</strong> Math.exp(x), Math.sin(x), Math.cos(x), Math.log(x), Math.sqrt(x), x**2, etc.
+  </div>
+  <div class="canvas-wrap">
+    <canvas id="canvasC" width="800" height="400"></canvas>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><span class="legend-color" style="background:#f472b6"></span> f(x)</div>
+    <div class="legend-item"><span class="legend-color" style="background:#38bdf8"></span> P<sub>n</sub>(x)</div>
+  </div>
+</section>
+
+<footer>
+  <p>📚 Application pédagogique — Inspirée du cours « Applied Mathematics for Business »</p>
+</footer>
+
+</div>
+
+<script>
+/* ============ UTILITAIRES ============ */
+function factorial(n) {
+  let r = 1;
+  for (let i = 2; i <= n; i++) r *= i;
+  return r;
+}
+
+// Dérivée numérique
+function deriv(f, x, h = 1e-6) {
+  return (f(x + h) - f(x - h)) / (2 * h);
+}
+function nthDeriv(f, x, n) {
+  if (n === 0) return f(x);
+  const h = 1e-3;
+  // Différences finies centrées d'ordre n
+  let sum = 0;
+  for (let k = 0; k <= n; k++) {
+    const sign = ((n - k) % 2 === 0) ? 1 : -1;
+    const binom = comb(n, k);
+    sum += sign * binom * f(x + (k - n/2) * h);
+  }
+  return sum / Math.pow(h, n);
+}
+function comb(n, k) {
+  if (k < 0 || k > n) return 0;
+  if (k === 0 || k === n) return 1;
+  let r = 1;
+  for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1);
+  return r;
+}
+
+// Calcul de Pn(x) pour une fonction f autour de a
+function taylorPoly(f, a, n, x) {
+  let sum = 0;
+  for (let i = 0; i <= n; i++) {
+    const fi = nthDeriv(f, a, i);
+    sum += fi * Math.pow(x - a, i) / factorial(i);
+  }
+  return sum;
+}
+
+/* ============ DESSIN CANVAS ============ */
+function setupCanvas(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { ctx, w: rect.width, h: rect.height };
+}
+
+function drawAxes(ctx, w, h, xMin, xMax, yMin, yMax) {
+  const toX = x => (x - xMin) / (xMax - xMin) * w;
+  const toY = y => h - (y - yMin) / (yMax - yMin) * h;
+  
+  // Grille
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1;
+  for (let x = Math.ceil(xMin); x <= Math.floor(xMax); x++) {
+    ctx.beginPath();
+    ctx.moveTo(toX(x), 0);
+    ctx.lineTo(toX(x), h);
+    ctx.stroke();
+  }
+  for (let y = Math.ceil(yMin); y <= Math.floor(yMax); y++) {
+    ctx.beginPath();
+    ctx.moveTo(0, toY(y));
+    ctx.lineTo(w, toY(y));
+    ctx.stroke();
+  }
+  
+  // Axes
+  ctx.strokeStyle = '#475569';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(0, toY(0));
+  ctx.lineTo(w, toY(0));
+  ctx.moveTo(toX(0), 0);
+  ctx.lineTo(toX(0), h);
+  ctx.stroke();
+  
+  // Labels
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '11px monospace';
+  for (let x = Math.ceil(xMin); x <= Math.floor(xMax); x++) {
+    if (x === 0) continue;
+    ctx.fillText(x, toX(x) - 5, toY(0) + 12);
+  }
+  for (let y = Math.ceil(yMin); y <= Math.floor(yMax); y++) {
+    if (y === 0) continue;
+    ctx.fillText(y, toX(0) + 4, toY(y) + 3);
+  }
+  return { toX, toY };
+}
+
+function plotFunction(ctx, f, w, h, xMin, xMax, yMin, yMax, color, lineWidth = 2.5) {
+  const toX = x => (x - xMin) / (xMax - xMin) * w;
+  const toY = y => h - (y - yMin) / (yMax - yMin) * h;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineWidth;
+  ctx.beginPath();
+  let started = false;
+  const steps = 400;
+  for (let i = 0; i <= steps; i++) {
+    const x = xMin + (xMax - xMin) * i / steps;
+    const y = f(x);
+    if (!isFinite(y) || Math.abs(y) > 1e6) { started = false; continue; }
+    if (!started) { ctx.moveTo(toX(x), toY(y)); started = true; }
+    else ctx.lineTo(toX(x), toY(y));
+  }
+  ctx.stroke();
+}
+
+/* ============ EXEMPLE 1 : e^x ============ */
+let showP1 = true;
+function toggleP1() { showP1 = !showP1; drawEx1(); }
+
+function drawEx1() {
+  const canvas = document.getElementById('canvas1');
+  const { ctx, w, h } = setupCanvas(canvas);
+  const n = parseInt(document.getElementById('n1').value);
+  const range = parseFloat(document.getElementById('r1').value);
+  document.getElementById('n1-val').textContent = n;
+  document.getElementById('r1-val').textContent = range;
+  
+  const f = x => Math.exp(x);
+  const xMin = -range, xMax = range;
+  const yMax = Math.max(5, Math.exp(range) * 1.1);
+  const yMin = -2;
+  
+  ctx.fillStyle = '#0b1220';
+  ctx.fillRect(0, 0, w, h);
+  drawAxes(ctx, w, h, xMin, xMax, yMin, yMax);
+  
+  // Tangente P1
+  plotFunction(ctx, x => 1 + x, w, h, xMin, xMax, yMin, yMax, '#fbbf24', 1.5);
+  // Pn
+  if (showP1) {
+    plotFunction(ctx, x => taylorPoly(f, 0, n, x), w, h, xMin, xMax, yMin, yMax, '#38bdf8', 2.5);
+  }
+  // f
+  plotFunction(ctx, f, w, h, xMin, xMax, yMin, yMax, '#f472b6', 3);
+  
+  // Formule
+  let terms = [];
+  for (let i = 0; i <= n; i++) {
+    if (i === 0) terms.push('1');
+    else if (i === 1) terms.push('x');
+    else terms.push(`x<sup>${i}</sup>/${factorial(i)}`);
+  }
+  document.getElementById('formula1').innerHTML = `<strong>P<sub>${n}</sub>(x) =</strong> ${terms.join(' + ')}`;
+}
+
+/* ============ EXEMPLE 2 : ln(x) ============ */
+let showP2 = true;
+function toggleP2() { showP2 = !showP2; drawEx2(); }
+
+function drawEx2() {
+  const canvas = document.getElementById('canvas2');
+  const { ctx, w, h } = setupCanvas(canvas);
+  const n = parseInt(document.getElementById('n2').value);
+  const a = parseFloat(document.getElementById('a2').value);
+  document.getElementById('n2-val').textContent = n;
+  document.getElementById('a2-val').textContent = a.toFixed(1);
+  
+  const f = x => Math.log(x);
+  const xMin = 0.05, xMax = 4;
+  const yMin = -3, yMax = 3;
+  
+  ctx.fillStyle = '#0b1220';
+  ctx.fillRect(0, 0, w, h);
+  drawAxes(ctx, w, h, xMin, xMax, yMin, yMax);
+  
+  // Tangente
+  const fa = Math.log(a);
+  plotFunction(ctx, x => fa + (1/a) * (x - a), w, h, xMin, xMax, yMin, yMax, '#fbbf24', 1.5);
+  // Pn
+  if (showP2) {
+    plotFunction(ctx, x => taylorPoly(f, a, n, x), w, h, xMin, xMax, yMin, yMax, '#38bdf8', 2.5);
+  }
+  // f
+  plotFunction(ctx, f, w, h, xMin, xMax, yMin, yMax, '#f472b6', 3);
+  
+  // Formule : pour ln autour de a, les dérivées sont f^(i)(a) = (-1)^(i-1) * (i-1)! / a^i pour i>=1
+  let terms = [`ln(${a.toFixed(1)})`];
+  for (let i = 1; i <= n; i++) {
+    const coeff = Math.pow(-1, i-1) / (i * Math.pow(a, i));
+    const sign = coeff >= 0 ? '+' : '−';
+    const absCoeff = Math.abs(coeff);
+    let coefStr;
+    if (Math.abs(absCoeff - 1) < 1e-9) coefStr = '';
+    else coefStr = absCoeff.toFixed(3);
+    if (i === 1) terms.push(`${sign} ${coefStr}(x − ${a.toFixed(1)})`);
+    else terms.push(`${sign} ${coefStr}(x − ${a.toFixed(1)})<sup>${i}</sup>`);
+  }
+  document.getElementById('formula2').innerHTML = `<strong>P<sub>${n}</sub>(x) =</strong> ${terms.join(' ')}`;
+}
+
+/* ============ EXEMPLE 3 : Gaussienne ============ */
+let showP3 = true;
+function toggleP3() { showP3 = !showP3; drawEx3(); }
+
+function drawEx3() {
+  const canvas = document.getElementById('canvas3');
+  const { ctx, w, h } = setupCanvas(canvas);
+  const n = parseInt(document.getElementById('n3').value);
+  document.getElementById('n3-val').textContent = n;
+  
+  const f = x => Math.exp(-x*x);
+  const xMin = -3, xMax = 3;
+  const yMin = -1.5, yMax = 1.5;
+  
+  ctx.fillStyle = '#0b1220';
+  ctx.fillRect(0, 0, w, h);
+  drawAxes(ctx, w, h, xMin, xMax, yMin, yMax);
+  
+  // Tangente L(x) = 1
+  plotFunction(ctx, x => 1, w, h, xMin, xMax, yMin, yMax, '#fbbf24', 1.5);
+  // Quadratique Q(x) = 1 - x^2
+  plotFunction(ctx, x => 1 - x*x, w, h, xMin, xMax, yMin, yMax, '#34d399', 1.5);
+  // Pn
+  if (showP3) {
+    plotFunction(ctx, x => taylorPoly(f, 0, n, x), w, h, xMin, xMax, yMin, yMax, '#38bdf8', 2.5);
+  }
+  // f
+  plotFunction(ctx, f, w, h, xMin, xMax, yMin, yMax, '#f472b6', 3);
+  
+  // Formule : pour e^(-x^2), seuls les termes pairs sont non nuls
+  let terms = [];
+  for (let i = 0; i <= n; i++) {
+    // f^(i)(0) pour e^(-x^2) : on utilise le développement connu
+    // e^u = sum u^k/k! avec u = -x^2
+    // Donc e^(-x^2) = sum (-1)^k x^(2k) / k!
+    if (i % 2 === 0) {
+      const k = i / 2;
+      const sign = (k % 2 === 0) ? '' : '−';
+      if (i === 0) terms.push('1');
+      else if (i === 2) terms.push(`${sign}x²`);
+      else terms.push(`${sign}x<sup>${i}</sup>/${factorial(k)}`);
+    }
+  }
+  document.getElementById('formula3').innerHTML = `<strong>P<sub>${n}</sub>(x) =</strong> ${terms.join(' + ').replace(/\+ −/g, '− ')}`;
+}
+
+/* ============ SKETCH ============ */
+const sketches = [
+  {
+    title: 'h(x) : h(1)=2, h\'(1)=3, h⁽⁵⁾(1)=4',
+    a: 1, fa: 2, f1: 3, f5: 4,
+    note: 'La tangente en x=1 est L(x) = 2 + 3(x−1). Le terme dominant est (4/5!)(x−1)⁵. Signe de P₅−L : négatif à gauche de 1, positif à droite. La fonction traverse sa tangente en x=1.'
+  },
+  {
+    title: 'g(x) : g(−2)=2, g⁽⁵⁾(−2)=−2',
+    a: -2, fa: 2, f1: 0, f5: -2,
+    note: 'La tangente en x=−2 est horizontale : L(x) = 2. Le terme dominant est (−2/5!)(x+2)⁵. Signe de P₅−L : positif à gauche de −2, négatif à droite. Point d\'inflexion horizontal.'
+  }
+];
+let currentSketch = 0;
+
+function setSketch(i, btn) {
+  currentSketch = i;
+  document.querySelectorAll('#sketch-note').forEach(n => n.innerHTML = sketches[i].note);
+  btn.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  drawSketch();
+}
+
+function drawSketch() {
+  const canvas = document.getElementById('canvas4');
+  const { ctx, w, h } = setupCanvas(canvas);
+  const s = sketches[currentSketch];
+  
+  const xMin = s.a - 2, xMax = s.a + 2;
+  const yMin = s.fa - 3, yMax = s.fa + 3;
+  
+  ctx.fillStyle = '#0b1220';
+  ctx.fillRect(0, 0, w, h);
+  const { toX, toY } = drawAxes(ctx, w, h, xMin, xMax, yMin, yMax);
+  
+  const P5 = x => s.fa + s.f1 * (x - s.a) + (s.f5 / factorial(5)) * Math.pow(x - s.a, 5);
+  const L = x => s.fa + s.f1 * (x - s.a);
+  
+  // Tangente
+  plotFunction(ctx, L, w, h, xMin, xMax, yMin, yMax, '#fbbf24', 2);
+  // P5
+  plotFunction(ctx, P5, w, h, xMin, xMax, yMin, yMax, '#38bdf8', 2);
+  // Esquisse de f (légèrement décalée de P5 pour l'effet "fonction inconnue")
+  const fSketch = x => P5(x) + 0.1 * Math.sin((x - s.a) * 3) * Math.pow(Math.abs(x - s.a), 2);
+  plotFunction(ctx, fSketch, w, h, xMin, xMax, yMin, yMax, '#f472b6', 3);
+  
+  // Point
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(toX(s.a), toY(s.fa), 5, 0, 2 * Math.PI);
+  ctx.fill();
+  
+  document.getElementById('sketch-note').innerHTML = s.note;
+}
+
+/* ============ CALCULATEUR LIBRE ============ */
+function drawCustom() {
+  const canvas = document.getElementById('canvasC');
+  const { ctx, w, h } = setupCanvas(canvas);
+  const a = parseFloat(document.getElementById('ac').value);
+  const n = parseInt(document.getElementById('nc').value);
+  document.getElementById('ac-val').textContent = a.toFixed(1);
+  document.getElementById('nc-val').textContent = n;
+  
+  const expr = document.getElementById('customFunc').value;
+  let f;
+  try {
+    f = new Function('x', `return ${expr};`);
+    f(0); // test
+  } catch (e) {
+    alert('Erreur dans la fonction : ' + e.message);
+    return;
+  }
+  
+  const xMin = a - 3, xMax = a + 3;
+  // Estimer yMax
+  let yMax = 2, yMin = -2;
+  for (let i = 0; i <= 20; i++) {
+    const x = xMin + (xMax - xMin) * i / 20;
+    try {
+      const y = f(x);
+      if (isFinite(y)) {
+        yMax = Math.max(yMax, y * 1.2);
+        yMin = Math.min(yMin, y * 1.2);
+      }
+    } catch(e) {}
+  }
+  if (yMax - yMin < 1) { yMax += 1; yMin -= 1; }
+  
+  ctx.fillStyle = '#0b1220';
+  ctx.fillRect(0, 0, w, h);
+  drawAxes(ctx, w, h, xMin, xMax, yMin, yMax);
+  
+  plotFunction(ctx, f, w, h, xMin, xMax, yMin, yMax, '#f472b6', 3);
+  plotFunction(ctx, x => taylorPoly(f, a, n, x), w, h, xMin, xMax, yMin, yMax, '#38bdf8', 2.5);
+}
+
+/* ============ EVENTS ============ */
+document.getElementById('n1').addEventListener('input', drawEx1);
+document.getElementById('r1').addEventListener('input', drawEx1);
+document.getElementById('n2').addEventListener('input', drawEx2);
+document.getElementById('a2').addEventListener('input', drawEx2);
+document.getElementById('n3').addEventListener('input', drawEx3);
+document.getElementById('ac').addEventListener('input', () => {
+  document.getElementById('ac-val').textContent = parseFloat(document.getElementById('ac').value).toFixed(1);
+});
+document.getElementById('nc').addEventListener('input', () => {
+  document.getElementById('nc-val').textContent = document.getElementById('nc').value;
+});
+
+function toggleSol(id) {
+  document.getElementById(id).classList.toggle('show');
+}
+
+window.addEventListener('resize', () => {
+  drawEx1(); drawEx2(); drawEx3(); drawSketch();
+});
+
+// Init
+drawEx1();
+drawEx2();
+drawEx3();
+setSketch(0, document.querySelector('#canvas4').parentElement.parentElement.querySelector('.tab'));
+drawCustom();
+</script>
+</body>
+</html>

@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Approximations de Taylor – Application interactive</title>
+<style>
+:root{--navy:#000c33;--blue:#1b4a9c;--coral:#eb5757;--bg:#ededfa;--card:#fff;--ink:#1a1f36;--muted:#5b6283;--green:#1f9d55;--line:#d9dcf0}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+header.hero{background:linear-gradient(160deg,var(--navy) 0%,#07206b 100%);color:#fff;padding:48px 20px 56px;text-align:center;clip-path:polygon(0 0,100% 0,100% 88%,0 100%)}
+.hero small{letter-spacing:.12em;text-transform:uppercase;color:#aab6ea}
+.hero h1{margin:10px 0 6px;font-size:clamp(1.8rem,4vw,2.8rem)}
+.hero h1 span{color:var(--coral)}
+.hero p{max-width:720px;margin:8px auto 0;color:#d5dcf7}
+nav{position:sticky;top:0;z-index:20;background:rgba(237,237,250,.95);backdrop-filter:blur(6px);border-bottom:1px solid var(--line);display:flex;gap:4px;overflow-x:auto;padding:8px 12px}
+nav a{white-space:nowrap;text-decoration:none;color:var(--blue);padding:6px 12px;border-radius:999px;font-size:.9rem;font-weight:600}
+nav a:hover{background:#fff}
+main{max-width:1000px;margin:0 auto;padding:12px 16px 60px}
+section{margin:34px 0}
+h2{color:var(--navy);font-size:1.5rem;border-left:6px solid var(--coral);padding-left:12px;margin:0 0 14px}
+h3{color:var(--blue);margin:0 0 8px}
+.card{background:var(--card);border-radius:16px;padding:18px 20px;box-shadow:0 2px 10px rgba(10,20,80,.08);margin:14px 0}
+.theorem{border:2px solid #7a1f1f;background:#fff}
+.theorem>b.tag{color:#c0392b}
+.formula{background:#d6dcff;border-radius:14px;padding:12px 16px;margin:10px 0;overflow-x:auto;font-size:1.05rem}
+.note{background:#fff7e6;border-left:5px solid #f0a500;padding:10px 14px;border-radius:8px;margin:10px 0}
+.key{background:#e9f8ef;border-left:5px solid var(--green);padding:10px 14px;border-radius:8px;margin:10px 0}
+.controls{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:8px 0 12px;font-size:.92rem}
+.controls label{display:flex;align-items:center;gap:8px;color:var(--muted);font-weight:600}
+.controls b{color:var(--ink);min-width:2.2em;display:inline-block}
+input[type=range]{accent-color:var(--blue);width:150px}
+input[type=number]{width:70px;padding:5px 6px;border:1px solid var(--line);border-radius:8px;font-size:.95rem}
+select{padding:6px 8px;border-radius:8px;border:1px solid var(--line);font-size:.95rem}
+.btn{background:var(--blue);color:#fff;border:0;border-radius:10px;padding:7px 14px;font-weight:600;cursor:pointer;font-size:.92rem}
+.btn:hover{filter:brightness(1.12)}
+.btn.alt{background:#fff;color:var(--blue);border:1.5px solid var(--blue)}
+.btn.coral{background:var(--coral)}
+.stepper{display:inline-flex;align-items:center;gap:8px}
+.stepper .btn{padding:3px 12px}
+canvas{width:100%;display:block;background:#fff;border-radius:12px;border:1px solid var(--line)}
+table.mini{border-collapse:collapse;font-size:.88rem;margin:8px 0}
+table.mini th,table.mini td{border:1px solid var(--line);padding:4px 10px;text-align:center}
+table.mini th{background:#eef0ff;color:var(--navy)}
+.scroll{overflow-x:auto}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.82em;line-height:1.1;margin:0 2px}
+.fr>span:first-child{border-bottom:1px solid currentColor;padding:0 2px}
+.sum{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-size:.8em;line-height:1;margin:0 3px}
+.sum big{font-size:1.9em;line-height:.9}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.two{grid-template-columns:1fr}input[type=range]{width:120px}}
+.grid12{display:grid;grid-template-columns:90px repeat(4,1fr);gap:6px;align-items:center;margin-top:10px}
+.grid12 .hd{font-size:.8rem;text-align:center;color:var(--navy);font-weight:700}
+.grid12 .cell{border:2px solid transparent;border-radius:10px;background:#fff;padding:3px;transition:.2s}
+.grid12 .cell canvas{border:0}
+.grid12 .cell.on{border-color:var(--coral);box-shadow:0 0 0 3px #ffd5d5}
+.inputs{display:flex;flex-wrap:wrap;gap:8px 14px;margin:8px 0}
+.inputs label{font-size:.85rem;color:var(--muted);font-weight:600;display:flex;flex-direction:column;gap:2px}
+.ex .q{margin:8px 0 12px}
+.ex .sol{background:#f4f6ff;border-radius:12px;padding:10px 16px;margin-top:12px;border:1px dashed #9aa7e6}
+.ex .row{display:flex;gap:10px;flex-wrap:wrap}
+.badge{display:inline-block;background:var(--coral);color:#fff;border-radius:999px;font-size:.75rem;padding:2px 10px;font-weight:700;margin-right:6px}
+.quiz .opt{display:block;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:10px;padding:8px 12px;margin:6px 0;cursor:pointer;font-size:.95rem}
+.quiz .opt:hover:not(:disabled){border-color:var(--blue)}
+.quiz .opt.ok{background:#e1f6e9;border-color:var(--green)}
+.quiz .opt.ko{background:#fde5e5;border-color:var(--coral)}
+.quiz .fb{margin-top:6px;font-size:.92rem;color:var(--muted)}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:24px}
+.lg{display:inline-block;width:22px;height:4px;vertical-align:middle;margin-right:4px;border-radius:2px}
+</style>
+</head>
+<body>
+<header class="hero">
+  <small>Applied Mathematics for Business · Unit 2 · Topic 5 · Lecture 5a</small>
+  <h1>Approximations de <span>Taylor</span></h1>
+  <p>Version interactive du cours : modifiez les valeurs, comparez une fonction à ses polynômes de Taylor, esquissez des courbes et entraînez-vous avec des exercices corrigés.</p>
+</header>
+<nav>
+  <a href="#intro">Pourquoi approcher ?</a><a href="#poly">Polynômes</a><a href="#gauss">Courbe de Gauss</a>
+  <a href="#theoreme">Théorème de Taylor</a><a href="#ln">Exemple ln(x)</a><a href="#explorer">Explorateur</a>
+  <a href="#esquisse">Esquisse</a><a href="#exos">Exercices</a><a href="#quiz">Quiz</a><a href="#retenir">À retenir</a>
+</nav>
+<main>
+
+<section id="intro">
+  <h2>Pourquoi approcher une fonction ?</h2>
+  <div class="card">
+    <p>Quelle fonction préféreriez-vous manipuler dans un problème de calcul (limites, dérivées…) ?</p>
+    <div class="formula">f(x) = e<sup>x/(x−1)</sup> · ln(1 + x²) &nbsp;&nbsp; <b>ou</b> &nbsp;&nbsp; p(x) = x² − x³ − x⁴</div>
+    <p>Elles sont presque identiques près de <b>x = 0</b>. Réduisez la fenêtre (le zoom) pour voir les deux courbes se confondre : <span class="lg" style="background:#e63946"></span>f, <span class="lg" style="background:#1b4a9c"></span>p.</p>
+    <div id="introApp"></div>
+    <details class="note"><summary><b>Pourquoi ce polynôme ?</b></summary>
+      <p>Autour de 0 : x/(x−1) = −x − x² − x³ − … donc e<sup>x/(x−1)</sup> = 1 − x − x²/2 + O(x³), et ln(1+x²) = x² − x⁴/2 + O(x⁶). Le produit vaut x²(1 − x − x²/2) − x⁴/2 = x² − x³ − x⁴ + O(x⁵).</p>
+    </details>
+  </div>
+</section>
+
+<section id="poly">
+  <h2>Rappel : polynôme</h2>
+  <div class="card">
+    <p>Un polynôme d'ordre n s'écrit p(x) = c₀ + c₁x + c₂x² + … + cₙxⁿ = <span class="sum"><span>n</span><big>Σ</big><span>i=0</span></span> cᵢxⁱ. Ses dérivées et ses intégrales se calculent <b>toujours exactement et rapidement</b>.</p>
+    <p>Modifiez les coefficients ci-dessous :</p>
+    <div id="polyApp"></div>
+    <div class="note">La droite tangente à une fonction en un point est un polynôme d'ordre 1 : c'est l'approximation linéaire. Taylor généralise cette idée à tout ordre.</div>
+  </div>
+</section>
+
+<section id="gauss">
+  <h2>Exemple motivant : la courbe en cloche</h2>
+  <div class="card">
+    <p>La fonction de Gauss <b>g(x) = e<sup>−x²</sup></b> (Carl Friedrich Gauss, 1777–1855) est omniprésente en statistique. On a g′(x) = −2x e<sup>−x²</sup> et g″(x) = (4x² − 2) e<sup>−x²</sup>.</p>
+    <div class="two">
+      <div class="formula">Linéaire en 0 :<br>L(x) = g(0) + g′(0)·x = <b>1</b><br>(droite horizontale : vite mauvaise)</div>
+      <div class="formula">Quadratique : Q(x) = c₀ + c₁x + c₂x²<br>c₀ = g(0) = 1, c₁ = g′(0) = 0, c₂ = ½g″(0) = −1<br>⇒ <b>Q(x) = 1 − x²</b></div>
+    </div>
+    <p>Utilisez « n » pour passer de L (n = 1) à Q (n = 2) puis aux ordres supérieurs (cochez « tous les ordres »).</p>
+    <div id="gaussApp"></div>
+    <div class="note">Ici on travaille avec la forme la plus simple de la gaussienne. La forme générale comporte des paramètres supplémentaires mais garde la même forme en cloche.</div>
+  </div>
+</section>
+
+<section id="theoreme">
+  <h2>Le théorème de Taylor</h2>
+  <div class="card theorem">
+    <b class="tag">THÉORÈME (Taylor).</b>
+    <p>Pour toute fonction f infiniment dérivable, son approximation de Taylor d'ordre n autour de x = a est le polynôme :</p>
+    <div class="formula">Pₙ(x) = f(a) + f′(a)(x − a) + <span class="fr"><span>1</span><span>2!</span></span> f″(a)(x − a)² + … + <span class="fr"><span>1</span><span>n!</span></span> f<sup>(n)</sup>(a)(x − a)<sup>n</sup> = <span class="sum"><span>n</span><big>Σ</big><span>i=0</span></span> <span class="fr"><span>1</span><span>i!</span></span> f<sup>(i)</sup>(a)(x − a)<sup>i</sup></div>
+    <p>Pₙ se rapproche de f, pour x assez proche de a, quand n → +∞. On remarque que P₀(x) = f(a) et que P₁(x) = L(x) = f(a) + f′(a)(x − a) est la droite tangente.</p>
+  </div>
+  <div class="card">
+    <h3>Exemple : f(x) = eˣ autour de 0</h3>
+    <p>f<sup>(n)</sup>(x) = eˣ pour tout n, donc f(0) = f′(0) = … = 1 et Pₙ(x) = 1 + x + x²/2 + x³/6 + … + xⁿ/n!. Faites varier l'ordre n, le zoom et le point x₀ :</p>
+    <div id="expApp"></div>
+  </div>
+  <div class="card">
+    <h3>Histoire</h3>
+    <p>Le théorème porte le nom du mathématicien anglais <b>Brook Taylor</b> (1685–1731), qui l'a développé et appliqué à la réfraction astronomique. Des cas particuliers, et probablement le résultat complet, étaient connus avant lui de <b>Isaac Newton</b> (1643–1727) et du mathématicien et astronome écossais <b>James Gregory</b> (1638–1675), entre autres.</p>
+  </div>
+</section>
+
+<section id="ln">
+  <h2>Exemple : ln(x) autour de x = 1</h2>
+  <div class="card">
+    <p><b>a)</b> Calculer P₃(x) de f(x) = ln(x) autour de x = 1.</p>
+    <div class="scroll"><table class="mini">
+      <tr><th>f(1) = ln 1</th><th>f′(x) = 1/x</th><th>f″(x) = −1/x²</th><th>f‴(x) = 2/x³</th></tr>
+      <tr><td>0</td><td>f′(1) = 1</td><td>f″(1) = −1</td><td>f‴(1) = 2</td></tr>
+    </table></div>
+    <div class="formula">P₃(x) = 0 + 1·(x−1) + <span class="fr"><span>1</span><span>2!</span></span>(−1)(x−1)² + <span class="fr"><span>1</span><span>3!</span></span>·2·(x−1)³ = (x−1) − <span class="fr"><span>1</span><span>2</span></span>(x−1)² + <span class="fr"><span>1</span><span>3</span></span>(x−1)³ = <span class="fr"><span>2x³ − 9x² + 18x − 11</span><span>6</span></span></div>
+    <p><b>b)</b> Tracé de f et P₃ sur 0 &lt; x &lt; 2 (la qualité se dégrade en s'éloignant de 1, surtout près de 0). Essayez d'augmenter n :</p>
+    <div id="lnApp"></div>
+  </div>
+</section>
+
+<section id="explorer">
+  <h2>Explorateur libre</h2>
+  <div class="card">
+    <p>Choisissez une fonction, un point d'approximation a et un ordre n. Le tableau indique les dérivées et les coefficients du polynôme de Taylor.</p>
+    <div id="freeApp"></div>
+  </div>
+</section>
+
+<section id="esquisse">
+  <h2>Esquisser une fonction à partir de son approximation de Taylor</h2>
+  <div class="card">
+    <p>Autour de x = a, le signe de f(x) − L(x) est celui de Pₙ(x) − P₁(x) : si positif, f est <b>au-dessus</b> de sa tangente, sinon <b>en dessous</b>. Les 12 cas :</p>
+    <div id="gridApp"></div>
+  </div>
+  <div class="card">
+    <h3>Calculateur de dérivées → polynôme → esquisse</h3>
+    <p>Saisissez le point a et les valeurs des dérivées en a. L'application calcule P₆, identifie le premier terme non nul d'ordre ≥ 2, trace la courbe et surligne le cas correspondant dans la grille.</p>
+    <div id="calcApp"></div>
+  </div>
+</section>
+
+<section id="exos">
+  <h2>Exercices corrigés</h2>
+  <p>Chaque exercice se génère avec de nouvelles valeurs : cliquez sur « Nouvelle variante », cherchez, puis affichez la correction.</p>
+  <div id="exApp"></div>
+</section>
+
+<section id="quiz">
+  <h2>Quiz</h2>
+  <div class="card quiz" id="quizApp"></div>
+</section>
+
+<section id="retenir">
+  <h2>À retenir</h2>
+  <div class="card key">
+    <ul>
+      <li>Approcher une fonction par un polynôme est extrêmement utile : les polynômes sont les fonctions les plus simples à manipuler en analyse.</li>
+      <li>L'approximation de Taylor d'ordre n autour de a est le polynôme Pₙ(x) = Σ f<sup>(i)</sup>(a)/i! · (x−a)<sup>i</sup> ; elle s'améliore quand l'ordre augmente, au voisinage de a.</li>
+      <li>P₀ = f(a) ; P₁ = la tangente ; le premier terme non nul d'ordre ≥ 2 donne la position de la courbe par rapport à sa tangente.</li>
+    </ul>
+  </div>
+</section>
+</main>
+<footer>Application pédagogique inspirée du cours « Applied Mathematics for Business » (Esade, BBA 2025-2026).</footer>
+
+<script>
+/* ======================= Utilitaires ======================= */
+const redraws=[];
+window.addEventListener('resize',()=>redraws.forEach(f=>f()));
+const fact=n=>n<=1?1:n*fact(n-1);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const el=h=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild};
+const SUBD='₀₁₂₃₄₅₆₇₈₉';
+const sub=n=>String(n).split('').map(d=>SUBD[+d]).join('');
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a};
+function fmt(x,d=4){
+  if(!isFinite(x))return '—';
+  if(Math.abs(x)<1e-15)return '0';
+  const r=+x.toFixed(d);
+  if(r===0){const [m,e]=x.toExponential(2).split('e');return m.replace('-','−').replace('.',',')+'×10<sup>'+e.replace('-','−').replace('+','')+'</sup>'}
+  return String(r).replace('-','−').replace('.',',');
+}
+const tl=v=>String(v).replace('-','−').replace('.',',');
+
+class Fr{
+  constructor(n,d=1){
+    if(d===0)throw Error('d0');
+    if(d<0){n=-n;d=-d}
+    const g=gcd(n,d)||1;this.n=n/g;this.d=d/g;
+    if(!Number.isSafeInteger(this.n)||!Number.isSafeInteger(this.d))throw Error('ovf');
+  }
+  add(o){return new Fr(this.n*o.d+o.n*this.d,this.d*o.d)}
+  mul(o){return new Fr(this.n*o.n,this.d*o.d)}
+  get zero(){return this.n===0}
+  get val(){return this.n/this.d}
+  abs(){return new Fr(Math.abs(this.n),this.d)}
+  html(){
+    const a=this.abs();
+    const s=a.d===1?`${a.n}`:`<span class="fr"><span>${a.n}</span><span>${a.d}</span></span>`;
+    return (this.n<0?'−':'')+s;
+  }
+}
+function termsHTML(terms){
+  let out='',first=true;
+  terms.forEach(t=>{
+    if(first){out+=(t.neg?'−':'')+t.body;first=false}
+    else out+=(t.neg?' − ':' + ')+t.body;
+  });
+  return out||'0';
+}
+function baseStr(a,dec=false){
+  const s=dec?fmt(Math.abs(a),2):String(Math.abs(a));
+  return a===0?'x':(a>0?`(x − ${s})`:`(x + ${s})`);
+}
+function powStr(base,i){return i===0?'':(i===1?base:`${base}<sup>${i}</sup>`)}
+function polyHTML(cs,a,opts={}){
+  const base=baseStr(a),terms=[];
+  cs.forEach((c,i)=>{
+    if(i===0&&opts.c0Label){terms.push({neg:false,body:opts.c0Label});return}
+    if(c.zero)return;
+    const ac=c.abs(),cstr=ac.html();
+    const body=i===0?cstr:((ac.n===1&&ac.d===1)?powStr(base,i):cstr+powStr(base,i));
+    terms.push({neg:c.n<0,body});
+  });
+  return termsHTML(terms);
+}
+function numPolyHTML(cs,a){
+  const base=baseStr(a,true),terms=[];
+  cs.forEach((c,i)=>{
+    if(Math.abs(c)<1e-12)return;
+    const ac=Math.abs(c);
+    const body=i===0?fmt(ac):(Math.abs(ac-1)<1e-12?powStr(base,i):fmt(ac)+'·'+powStr(base,i));
+    terms.push({neg:c<0,body});
+  });
+  return termsHTML(terms);
+}
+
+/* ======================= Tracé ======================= */
+function ticks(a,b,n=6){
+  const r=b-a;if(!(r>0))return[];
+  let s=Math.pow(10,Math.floor(Math.log10(r/n)));const e=r/n/s;
+  s*=e>5?10:e>2?5:e>1?2:1;
+  const t=[];
+  for(let v=Math.ceil(a/s-1e-9)*s;v<=b+1e-9;v+=s)t.push(Math.abs(v)<1e-12?0:+v.toFixed(10));
+  return t;
+}
+function autoRange(fs,xmin,xmax,lim=40){
+  let lo=Infinity,hi=-Infinity;
+  fs.forEach(f=>{for(let i=0;i<=300;i++){const y=f(xmin+(xmax-xmin)*i/300);if(isFinite(y)&&Math.abs(y)<1e6){lo=Math.min(lo,y);hi=Math.max(hi,y)}}});
+  if(!isFinite(lo)){lo=-1;hi=1}
+  if(hi-lo<1e-9){lo-=1;hi+=1}
+  const p=(hi-lo)*.15;lo-=p;hi+=p;
+  return [Math.max(lo,-lim),Math.min(hi,lim)];
+}
+function plot(cv,c){
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth;
+  if(!W)return;
+  const H=c.h||340;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cv.style.height=H+'px';
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const m={l:44,r:14,t:14,b:28},iw=W-m.l-m.r,ih=H-m.t-m.b;
+  const X=x=>m.l+(x-c.xmin)/(c.xmax-c.xmin)*iw,Y=y=>m.t+(c.ymax-y)/(c.ymax-c.ymin)*ih;
+  g.fillStyle='#fff';g.fillRect(m.l,m.t,iw,ih);
+  g.font='11px system-ui';g.fillStyle='#667';g.strokeStyle='#e3e6f0';g.lineWidth=1;
+  const tx=ticks(c.xmin,c.xmax,Math.max(3,Math.floor(iw/80))),ty=ticks(c.ymin,c.ymax,Math.max(3,Math.floor(ih/50)));
+  g.textAlign='center';
+  tx.forEach(v=>{const x=X(v);g.beginPath();g.moveTo(x,m.t);g.lineTo(x,m.t+ih);g.stroke();g.fillText(tl(v),x,H-10)});
+  g.textAlign='right';
+  ty.forEach(v=>{const y=Y(v);g.beginPath();g.moveTo(m.l,y);g.lineTo(m.l+iw,y);g.stroke();g.fillText(tl(v),m.l-5,y+4)});
+  g.strokeStyle='#8890a8';g.lineWidth=1.3;
+  if(c.xmin<0&&c.xmax>0){const x=X(0);g.beginPath();g.moveTo(x,m.t);g.lineTo(x,m.t+ih);g.stroke()}
+  if(c.ymin<0&&c.ymax>0){const y=Y(0);g.beginPath();g.moveTo(m.l,y);g.lineTo(m.l+iw,y);g.stroke()}
+  g.save();g.beginPath();g.rect(m.l,m.t,iw,ih);g.clip();
+  (c.vlines||[]).forEach(x=>{g.save();g.setLineDash([5,4]);g.strokeStyle='#8a8fb0';g.lineWidth=1.2;g.beginPath();g.moveTo(X(x),m.t);g.lineTo(X(x),m.t+ih);g.stroke();g.restore()});
+  c.fns.forEach(fn=>{
+    g.beginPath();g.strokeStyle=fn.color;g.lineWidth=fn.w||2;g.setLineDash(fn.dash||[]);
+    let pen=false,py=null;const N=600;
+    for(let i=0;i<=N;i++){
+      const x=c.xmin+(c.xmax-c.xmin)*i/N,y=fn.f(x);
+      if(!isFinite(y)||Math.abs(y)>1e7){pen=false;py=null;continue}
+      if(pen&&Math.abs(y-py)>3*(c.ymax-c.ymin)&&Math.sign(y)!==Math.sign(py))pen=false;
+      if(!pen){g.moveTo(X(x),Y(y));pen=true}else g.lineTo(X(x),Y(y));
+      py=y;
+    }
+    g.stroke();
+  });
+  g.setLineDash([]);
+  (c.pts||[]).forEach(p=>{if(!isFinite(p.y))return;g.beginPath();g.fillStyle=p.color||'#111';g.arc(X(p.x),Y(p.y),p.r||4,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.2;g.stroke()});
+  g.restore();
+  g.strokeStyle='#c8cce6';g.lineWidth=1;g.strokeRect(m.l,m.t,iw,ih);
+  const lab=c.fns.filter(f=>f.label);
+  if(lab.length){
+    g.font='12px system-ui';
+    const lw=Math.max(...lab.map(f=>g.measureText(f.label).width))+40;
+    g.fillStyle='rgba(255,255,255,.88)';g.fillRect(m.l+6,m.t+6,lw,lab.length*17+6);
+    lab.forEach((f,i)=>{
+      const y=m.t+20+i*17;
+      g.strokeStyle=f.color;g.lineWidth=3;g.setLineDash(f.dash||[]);g.beginPath();g.moveTo(m.l+12,y-4);g.lineTo(m.l+30,y-4);g.stroke();g.setLineDash([]);
+      g.fillStyle='#222';g.textAlign='left';g.fillText(f.label,m.l+36,y);
+    });
+  }
+}
+
+/* ======================= Bibliothèque de fonctions ======================= */
+const FR=(n,list)=>{try{return list()}catch(e){return null}};
+const FN={
+  exp:{label:'eˣ',html:'e<sup>x</sup>',f:x=>Math.exp(x),c:(i,a)=>Math.exp(a)/fact(i),
+    ex:(n,a)=>a===0?FR(n,()=>Array.from({length:n+1},(_,i)=>new Fr(1,fact(i)))):null,a:[-3,3,.5],a0:0,w:2.5},
+  ln:{label:'ln(x)',html:'ln(x)',f:x=>Math.log(x),xlo:.02,c:(i,a)=>i===0?Math.log(a):((i%2?1:-1)/(i*Math.pow(a,i))),
+    ex:(n,a)=>a===1?FR(n,()=>Array.from({length:n+1},(_,i)=>i===0?new Fr(0):new Fr(i%2?1:-1,i))):null,a:[.5,4,.5],a0:1,w:.9},
+  gauss:{label:'e^(−x²)',html:'e<sup>−x²</sup>',f:x=>Math.exp(-x*x),
+    c:(i,a)=>{let h0=1,h1=2*a,h=i===0?1:h1;for(let k=1;k<i;k++){const h2=2*a*h-2*k*h0;h0=h;h=h2}return(i%2?-1:1)*h*Math.exp(-a*a)/fact(i)},
+    ex:(n,a)=>a===0?FR(n,()=>Array.from({length:n+1},(_,i)=>i%2?new Fr(0):new Fr(((i/2)%2?-1:1),fact(i/2)))):null,a:[-2,2,.5],a0:0,w:2.5},
+  sin:{label:'sin(x)',html:'sin(x)',f:x=>Math.sin(x),c:(i,a)=>Math.sin(a+i*Math.PI/2)/fact(i),
+    ex:(n,a)=>a===0?FR(n,()=>Array.from({length:n+1},(_,i)=>i%2===0?new Fr(0):new Fr((((i-1)/2)%2?-1:1),fact(i)))):null,a:[-3,3,.5],a0:0,w:4},
+  cos:{label:'cos(x)',html:'cos(x)',f:x=>Math.cos(x),c:(i,a)=>Math.cos(a+i*Math.PI/2)/fact(i),
+    ex:(n,a)=>a===0?FR(n,()=>Array.from({length:n+1},(_,i)=>i%2?new Fr(0):new Fr((((i/2))%2?-1:1),fact(i)))):null,a:[-3,3,.5],a0:0,w:4},
+  geo:{label:'1/(1−x)',html:'1/(1 − x)',f:x=>1/(1-x),lim:6,c:(i,a)=>1/Math.pow(1-a,i+1),
+    ex:(n,a)=>Number.isInteger(a)?FR(n,()=>Array.from({length:n+1},(_,i)=>new Fr(1,Math.pow(1-a,i+1)))):null,a:[-2,.5,.5],a0:0,w:.8},
+  sqrt:{label:'√x',html:'√x',f:x=>Math.sqrt(x),xlo:0,c:(i,a)=>{let b=1;for(let j=1;j<=i;j++)b*=(.5-(j-1))/j;return b*Math.pow(a,.5-i)},
+    ex:(n,a)=>{const s=Math.sqrt(a);if(!Number.isInteger(s))return null;return FR(n,()=>{let b=new Fr(1);return Array.from({length:n+1},(_,i)=>{if(i===0)return new Fr(s);b=b.mul(new Fr(3-2*i,2*i));return b.mul(new Fr(1,Math.pow(s,2*i-1)))})})},a:[.5,9,.5],a0:4,w:3}
+};
+const PAL=['#7f8c8d','#2ca02c','#e056fd','#6c2bd9','#e67e22','#16a085','#c0392b','#2980b9','#8e44ad','#d35400','#27ae60','#34495e','#f39c12'];
+
+/* ======================= Composant Taylor ======================= */
+function mountTaylor(root,cfg){
+  const st={key:cfg.key,a:cfg.a??FN[cfg.key].a0,n:cfg.n??2,w:cfg.w??FN[cfg.key].w,t:cfg.t??.5,all:!!cfg.all};
+  const nmax=cfg.nmax||10;
+  root.innerHTML=`<div class="controls">
+    ${cfg.select?`<label>Fonction <select class="s-fn">${Object.entries(FN).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select></label>`:''}
+    ${cfg.lockA?'':`<label>Point a <input type="range" class="s-a"><b class="v-a"></b></label>`}
+    <label>Ordre n <span class="stepper"><button class="btn s-nm" type="button">−</button><b class="v-n"></b><button class="btn s-np" type="button">+</button></span></label>
+    <label>Zoom <input type="range" class="s-w" min="0.05" max="4" step="0.05"><b class="v-w"></b></label>
+    <label>Point x₀ <input type="range" class="s-t" min="-1" max="1" step="0.01"></label>
+    <label><input type="checkbox" class="s-all"> tous les ordres</label>
+  </div><canvas class="cv"></canvas><div class="out"></div>`;
+  const q=s=>root.querySelector(s);
+  function update(){
+    const F=FN[st.key];
+    if(cfg.select)q('.s-fn').value=st.key;
+    if(cfg.lockA)st.a=cfg.a??F.a0;
+    const sa=q('.s-a');
+    if(sa){sa.min=F.a[0];sa.max=F.a[1];sa.step=F.a[2];st.a=Math.min(F.a[1],Math.max(F.a[0],st.a));sa.value=st.a;q('.v-a').textContent=fmt(st.a,2)}
+    q('.v-n').textContent=st.n;q('.s-w').value=st.w;q('.v-w').textContent=fmt(st.w,2);q('.s-t').value=st.t;q('.s-all').checked=st.all;
+    const a=st.a,n=st.n;
+    const cs=Array.from({length:n+1},(_,i)=>F.c(i,a));
+    const Pm=(x,m)=>{const t=x-a;let s=0;for(let i=m;i>=0;i--)s=s*t+cs[i];return s};
+    let xmin=a-st.w,xmax=a+st.w;
+    if(F.xlo!==undefined)xmin=Math.max(xmin,F.xlo);
+    const x0=a+st.t*st.w,x0ok=!(F.xlo!==undefined&&x0<F.xlo+1e-9);
+    const fns=[{f:F.f,color:'#e63946',w:4,label:'f(x) = '+F.label}];
+    if(st.all)for(let m=0;m<n;m++)fns.push({f:x=>Pm(x,m),color:PAL[m%PAL.length],w:1.5,label:'P'+sub(m)});
+    fns.push({f:x=>Pm(x,n),color:'#1b4a9c',w:2.4,label:'P'+sub(n)+'(x)'});
+    const [ymin,ymax]=autoRange([F.f],xmin,xmax,F.lim||40);
+    const fx0=x0ok?F.f(x0):NaN,px0=Pm(x0,n);
+    plot(q('.cv'),{xmin,xmax,ymin,ymax,fns,vlines:x0ok?[x0]:[],
+      pts:[{x:a,y:F.f(a),color:'#111',r:4.5},{x:x0,y:fx0,color:'#e63946',r:4},{x:x0,y:x0ok?px0:NaN,color:'#1b4a9c',r:4}]});
+    const ex=F.ex?F.ex(n,a):null;
+    const poly=ex?polyHTML(ex,a):numPolyHTML(cs,a);
+    let tab='';
+    if(n<=8)tab=`<div class="scroll"><table class="mini"><tr><th>i</th>${cs.map((_,i)=>`<td>${i}</td>`).join('')}</tr>
+      <tr><th>f<sup>(i)</sup>(a)</th>${cs.map((c,i)=>`<td>${fmt(c*fact(i),4)}</td>`).join('')}</tr>
+      <tr><th>cᵢ = f<sup>(i)</sup>(a)/i!</th>${cs.map(c=>`<td>${fmt(c,5)}</td>`).join('')}</tr></table></div>`;
+    q('.out').innerHTML=`<div class="formula">f(x) = ${F.html} &nbsp;|&nbsp; a = ${fmt(a,2)} &nbsp;|&nbsp; P<sub>${n}</sub>(x) = ${poly}</div>${tab}
+      <div class="scroll"><table class="mini"><tr><th>x₀</th><th>f(x₀)</th><th>P<sub>${n}</sub>(x₀)</th><th>erreur |f − P<sub>${n}</sub>|</th></tr>
+      <tr><td>${fmt(x0,3)}</td><td>${x0ok?fmt(fx0,6):'—'}</td><td>${fmt(px0,6)}</td><td>${x0ok?fmt(Math.abs(fx0-px0),8):'—'}</td></tr></table></div>`;
+  }
+  const on=(s,ev,fn)=>{const e=q(s);if(e)e.addEventListener(ev,fn)};
+  on('.s-fn','change',e=>{st.key=e.target.value;const F=FN[st.key];st.a=F.a0;st.w=F.w;update()});
+  on('.s-a','input',e=>{st.a=+e.target.value;update()});
+  on('.s-nm','click',()=>{st.n=Math.max(0,st.n-1);update()});
+  on('.s-np','click',()=>{st.n=Math.min(nmax,st.n+1);update()});
+  on('.s-w','input',e=>{st.w=+e.target.value;update()});
+  on('.s-t','input',e=>{st.t=+e.target.value;update()});
+  on('.s-all','change',e=>{st.all=e.target.checked;update()});
+  redraws.push(update);update();
+}
+
+/* ======================= Intro ======================= */
+function mountIntro(root){
+  root.innerHTML=`<div class="controls"><label>Zoom (demi-largeur) <input type="range" class="w" min="0.02" max="1.2" step="0.01" value="0.3"><b class="vw"></b></label></div><canvas></canvas><div class="out"></div>`;
+  const f=x=>Math.exp(x/(x-1))*Math.log(1+x*x),p=x=>x*x-x*x*x-x*x*x*x;
+  const q=s=>root.querySelector(s);
+  function upd(){
+    const w=+q('.w').value;q('.vw').textContent=fmt(w,2);
+    const [ymin,ymax]=autoRange([f],-w,w,20);
+    plot(q('canvas'),{xmin:-w,xmax:w,ymin,ymax,fns:[{f,color:'#e63946',w:4,label:'f(x)'},{f:p,color:'#1b4a9c',w:2,label:'p(x) = x² − x³ − x⁴'}]});
+    let mx=0;for(let i=0;i<=400;i++){const x=-w+2*w*i/400,d=Math.abs(f(x)-p(x));if(isFinite(d))mx=Math.max(mx,d)}
+    q('.out').innerHTML=`<div class="note">Sur [−${fmt(w,2)} ; ${fmt(w,2)}], l'écart maximal |f − p| vaut environ <b>${fmt(mx,8)}</b>.</div>`;
+  }
+  q('.w').addEventListener('input',upd);redraws.push(upd);upd();
+}
+
+/* ======================= Polynôme ======================= */
+function mountPoly(root){
+  const c=[1,-1,0.5,0.5];
+  root.innerHTML=`<div class="controls">${c.map((v,i)=>`<label>c${SUBD[i]} <input type="range" min="-3" max="3" step="0.5" value="${v}" data-i="${i}"><b class="vc${i}"></b></label>`).join('')}</div><canvas></canvas><div class="out"></div>`;
+  const q=s=>root.querySelector(s);
+  function upd(){
+    root.querySelectorAll('input').forEach(e=>{c[+e.dataset.i]=+e.value;q('.vc'+e.dataset.i).textContent=fmt(+e.value,1)});
+    const p=x=>c[0]+c[1]*x+c[2]*x*x+c[3]*x*x*x,dp=x=>c[1]+2*c[2]*x+3*c[3]*x*x;
+    plot(q('canvas'),{xmin:-3,xmax:3,ymin:-8,ymax:8,h:300,fns:[{f:p,color:'#1b4a9c',w:3,label:'p(x)'},{f:dp,color:'#1f9d55',w:2,dash:[6,4],label:'p′(x)'}]});
+    const d=[c[1],2*c[2],3*c[3]],pr=[0,c[0],c[1]/2,c[2]/3,c[3]/4];
+    q('.out').innerHTML=`<div class="formula">p(x) = ${numPolyHTML(c,0)}<br>p′(x) = ${numPolyHTML(d,0)}<br>∫p(x)dx = ${numPolyHTML(pr,0)} + C</div>`;
+  }
+  root.querySelectorAll('input').forEach(e=>e.addEventListener('input',upd));redraws.push(upd);upd();
+}
+
+/* ======================= Grille d'esquisses ======================= */
+const COLN=['+ / +','− / −','+ / −','− / +'];
+function drawSketch(cv,row,col){
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth;if(!W)return;const H=100;
+  cv.width=W*dpr;cv.height=H*dpr;cv.style.height=H+'px';
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const s=[1,0,-1][row],X=u=>W/2+u*W*.42,Y=v=>H/2-v*H*.38;
+  const L=u=>s*.6*u,D=[u=>.6*u*u,u=>-.6*u*u,u=>-.6*u*u*u,u=>.6*u*u*u][col];
+  g.lineWidth=2.5;g.strokeStyle='#1f9d55';g.beginPath();g.moveTo(X(-1),Y(L(-1)));g.lineTo(X(1),Y(L(1)));g.stroke();
+  g.strokeStyle='#e63946';g.beginPath();for(let i=0;i<=60;i++){const u=-1+i/30,y=L(u)+D(u);i?g.lineTo(X(u),Y(y)):g.moveTo(X(u),Y(y))}g.stroke();
+  g.fillStyle='#111';g.beginPath();g.arc(X(0),Y(0),4,0,7);g.fill();
+}
+let gridCells=[];
+function mountGrid(root){
+  let h='<div class="grid12"><div></div>'+COLN.map(c=>`<div class="hd">signe(Pₙ−P₁)<br>x&lt;a / x&gt;a<br>${c}</div>`).join('');
+  ['f′(a) &gt; 0','f′(a) = 0','f′(a) &lt; 0'].forEach((r,i)=>{
+    h+=`<div class="hd">${r}</div>`;
+    for(let j=0;j<4;j++)h+=`<div class="cell" data-r="${i}" data-c="${j}"><canvas></canvas></div>`;
+  });
+  root.innerHTML=h+'</div><p><span class="lg" style="background:#1f9d55"></span>tangente L &nbsp; <span class="lg" style="background:#e63946"></span>fonction f</p>';
+  gridCells=[...root.querySelectorAll('.cell')];
+  const draw=()=>gridCells.forEach(c=>drawSketch(c.querySelector('canvas'),+c.dataset.r,+c.dataset.c));
+  redraws.push(draw);draw();
+}
+function highlight(r,c){gridCells.forEach(x=>x.classList.toggle('on',+x.dataset.r===r&&+x.dataset.c===c))}
+
+/* ======================= Calculateur d'esquisse ======================= */
+function analyseSketch(vs,a){
+  const slope=vs[1];let k=-1;
+  for(let i=2;i<vs.length;i++)if(vs[i]!==0){k=i;break}
+  const row=slope>0?0:slope===0?1:2;
+  if(k<0)return {row,col:-1,k,txt:'Les dérivées d’ordre 2 à '+(vs.length-1)+' sont toutes nulles : à cet ordre, f est confondue avec sa tangente au voisinage de a.'};
+  const ck=vs[k]/fact(k),even=k%2===0;
+  let col,txt=`Premier terme non nul d’ordre ≥ 2 : <b>c<sub>${k}</sub>(x − a)<sup>${k}</sup></b> avec c<sub>${k}</sub> = f<sup>(${k})</sup>(a)/${k}! ${ck>0?'> 0':'< 0'}. `;
+  if(even){
+    col=ck>0?0:1;
+    txt+=`L’exposant ${k} est pair : f(x) − L(x) garde le même signe des deux côtés de a (${ck>0?'positif':'négatif'}), donc f est <b>${ck>0?'au-dessus':'en dessous'}</b> de sa tangente`;
+    txt+=slope===0?` : tangente horizontale, c’est un <b>${ck>0?'minimum':'maximum'} local</b>.`:`  (courbe localement ${ck>0?'convexe':'concave'}).`;
+  }else{
+    col=ck>0?3:2;
+    txt+=`L’exposant ${k} est impair : f(x) − L(x) change de signe en a (${ck>0?'négatif à gauche, positif à droite':'positif à gauche, négatif à droite'}), donc la courbe <b>traverse sa tangente</b> : point d’inflexion.`;
+  }
+  return {row,col,k,txt};
+}
+function mountCalc(root){
+  const presets={
+    '2a (a = 1)':{a:1,v:[2,3,0,0,0,4,0]},
+    '2b (a = −2)':{a:-2,v:[2,0,0,0,0,-2,0]},
+    'Minimum local':{a:0,v:[1,0,2,0,0,0,0]},
+    'Inflexion':{a:1,v:[0,1,0,-6,0,0,0]}
+  };
+  root.innerHTML=`<div class="controls">${Object.keys(presets).map(k=>`<button class="btn alt pre" data-k="${k}" type="button">${k}</button>`).join('')}<button class="btn coral rnd" type="button">Aléatoire</button></div>
+    <div class="inputs"><label>point a<input type="number" class="ca" step="1" value="1"></label>
+    ${[0,1,2,3,4,5,6].map(k=>`<label>f${k?`<sup>(${k})</sup>`:''}(a)<input type="number" class="cv" data-k="${k}" step="1" value="0"></label>`).join('')}</div>
+    <div class="controls"><label>Zoom <input type="range" class="cw" min="0.3" max="4" step="0.1" value="1.5"></label></div>
+    <canvas></canvas><div class="out"></div>`;
+  const q=s=>root.querySelector(s);
+  const setv=p=>{q('.ca').value=p.a;root.querySelectorAll('.cv').forEach(e=>e.value=p.v[+e.dataset.k])};
+  function upd(){
+    const a=Math.round(+q('.ca').value||0),vs=[...root.querySelectorAll('.cv')].map(e=>Math.round(+e.value||0));
+    const cs=vs.map((v,i)=>new Fr(v,fact(i))),w=+q('.cw').value;
+    const P=x=>{const t=x-a;let s=0;for(let i=6;i>=0;i--)s=s*t+cs[i].val;return s};
+    const L=x=>cs[0].val+cs[1].val*(x-a);
+    const [ymin,ymax]=autoRange([P,L],a-w,a+w,60);
+    plot(q('canvas'),{xmin:a-w,xmax:a+w,ymin,ymax,fns:[{f:L,color:'#1f9d55',w:2.5,label:'tangente L'},{f:P,color:'#e63946',w:3,label:'P₆(x)'}],pts:[{x:a,y:vs[0]}],vlines:[a]});
+    const r=analyseSketch(vs,a);
+    highlight(r.row,r.col);
+    q('.out').innerHTML=`<div class="formula">P₆(x) = ${polyHTML(cs,a)}<br>Tangente : y = ${polyHTML(cs.slice(0,2),a)}</div><div class="key">${r.txt}</div>`;
+  }
+  root.querySelectorAll('.pre').forEach(b=>b.addEventListener('click',()=>{setv(presets[b.dataset.k]);upd()}));
+  q('.rnd').addEventListener('click',()=>{
+    const k=pick([2,3,4,5]),v=[pick([-2,-1,0,1,2,3]),pick([-3,-2,0,1,2,3]),0,0,0,0,0];
+    v[k]=pick([-6,-4,-2,2,4,6]);setv({a:pick([-2,-1,0,1,2]),v});upd();
+  });
+  root.querySelectorAll('input').forEach(e=>e.addEventListener('input',upd));
+  setv(presets['2a (a = 1)']);redraws.push(upd);upd();
+}
+
+/* ======================= Exercices ======================= */
+const kS=k=>String(k).replace('-','−');
+const EX=[
+ {title:'Exercice 1 — Taylor de e<sup>kx</sup> en 0',gen(){
+   const k=pick([2,3,-1,-2]),n=pick([3,4]),cs=Array.from({length:n+1},(_,i)=>new Fr(Math.pow(k,i),fact(i)));
+   const x=0.1,ex=Math.exp(k*x),ap=cs.reduce((s,c,i)=>s+c.val*Math.pow(x,i),0);
+   return {q:`Soit f(x) = e<sup>${kS(k)}x</sup>. Calculer l’approximation de Taylor P<sub>${n}</sub> de f autour de a = 0, puis estimer f(0,1).`,
+   sol:`<p>f<sup>(i)</sup>(x) = (${kS(k)})<sup>i</sup> e<sup>${kS(k)}x</sup>, donc f<sup>(i)</sup>(0) = (${kS(k)})<sup>i</sup> : ${Array.from({length:n+1},(_,i)=>Math.pow(k,i)).map(kS).join(' ; ')}.</p>
+   <div class="formula">P<sub>${n}</sub>(x) = ${polyHTML(cs,0)}</div>
+   <p>Estimation : P<sub>${n}</sub>(0,1) ≈ <b>${fmt(ap,7)}</b> ; valeur exacte ${fmt(ex,7)} ; erreur ${fmt(Math.abs(ex-ap),9)}.</p>`};
+ }},
+ {title:'Exercice 2 — Taylor de ln(x)',gen(){
+   const a=pick([1,2,3]),n=pick([3,4]),cs=Array.from({length:n+1},(_,i)=>i===0?new Fr(0):new Fr(i%2?1:-1,i*Math.pow(a,i)));
+   const d=.2,x=a+d,ap=(a===1?0:Math.log(a))+cs.slice(1).reduce((s,c,i)=>s+c.val*Math.pow(d,i+1),0);
+   const lab=a===1?undefined:'ln '+a;
+   return {q:`Calculer le polynôme de Taylor P<sub>${n}</sub> de f(x) = ln(x) autour de a = ${a}, puis estimer ln(${fmt(x,1)}).`,
+   sol:`<p>f<sup>(i)</sup>(x) = (−1)<sup>i+1</sup>(i−1)!/x<sup>i</sup>, donc f<sup>(i)</sup>(${a}) = (−1)<sup>i+1</sup>(i−1)!/${a}<sup>i</sup> et le coefficient de (x−${a})<sup>i</sup> est (−1)<sup>i+1</sup>/(i·${a}<sup>i</sup>).</p>
+   <div class="formula">P<sub>${n}</sub>(x) = ${polyHTML(cs,a,{c0Label:lab})}</div>
+   <p>P<sub>${n}</sub>(${fmt(x,1)}) ≈ <b>${fmt(ap,7)}</b> ; ln(${fmt(x,1)}) = ${fmt(Math.log(x),7)} ; erreur ${fmt(Math.abs(Math.log(x)-ap),9)}.</p>`};
+ }},
+ {title:'Exercice 3 — Racine carrée',gen(){
+   const a=pick([4,9,16,25]),s=Math.sqrt(a),d=pick([.5,1,2]);
+   const cs=[new Fr(s),new Fr(1,2*s),new Fr(-1,8*Math.pow(s,3))],ap=s+d/(2*s)-d*d/(8*Math.pow(s,3)),ex=Math.sqrt(a+d);
+   return {q:`Calculer l’approximation de Taylor d’ordre 2 de f(x) = √x autour de a = ${a}, puis en déduire une valeur approchée de √${fmt(a+d,1)}.`,
+   sol:`<p>f′(x) = 1/(2√x) ⇒ f′(${a}) = 1/${2*s} ; f″(x) = −1/(4x√x) ⇒ f″(${a}) = −1/${4*a*s}.</p>
+   <div class="formula">P₂(x) = ${polyHTML(cs,a)}</div>
+   <p>√${fmt(a+d,1)} ≈ P₂(${fmt(a+d,1)}) = <b>${fmt(ap,7)}</b> ; valeur exacte ${fmt(ex,7)} ; erreur ${fmt(Math.abs(ex-ap),8)}.</p>`};
+ }},
+ {title:'Exercice 4 — Esquisser une courbe',gen(){
+   const a=pick([-2,-1,0,1,2,3]),v0=pick([-2,0,1,2,3]),v1=pick([-3,-2,0,1,2,3]),k=pick([2,3,4,5]),vk=pick([-6,-4,-2,2,4,6]);
+   const vs=Array(k+1).fill(0);vs[0]=v0;vs[1]=v1;vs[k]=vk;
+   const A=a<0?`(${kS(a)})`:a,zs=[];
+   for(let i=2;i<k;i++)zs.push(i);
+   const mid=zs.length===0?'':(zs.length===1?`h″(${kS(a)}) = 0, `:`h″(${kS(a)}) = … = h<sup>(${k-1})</sup>(${kS(a)}) = 0, `);
+   const cs=vs.map((v,i)=>new Fr(v,fact(i))),r=analyseSketch(vs,a);
+   return {q:`Soit h une fonction avec h(${kS(a)}) = ${kS(v0)}, h′(${kS(a)}) = ${kS(v1)}, ${mid}h<sup>(${k})</sup>(${kS(a)}) = ${kS(vk)}. Écrire P<sub>${k}</sub> et esquisser h au voisinage de x = ${kS(a)}.`,
+   sol:`<div class="formula">P<sub>${k}</sub>(x) = ${polyHTML(cs,a)}</div><p>Tangente : y = ${polyHTML(cs.slice(0,2),a)}.</p><div class="key">${r.txt}</div><canvas style="height:260px"></canvas>`,
+   after(sol){
+     const P=x=>{const t=x-a;let s=0;for(let i=k;i>=0;i--)s=s*t+cs[i].val;return s},L=x=>v0+v1*(x-a);
+     const [ymin,ymax]=autoRange([P,L],a-1.5,a+1.5,60);
+     plot(sol.querySelector('canvas'),{xmin:a-1.5,xmax:a+1.5,ymin,ymax,h:260,vlines:[a],pts:[{x:a,y:v0}],fns:[{f:L,color:'#1f9d55',w:2.5,label:'tangente'},{f:P,color:'#e63946',w:3,label:'h (via P'+sub(k)+')'}]});
+   }};
+ }},
+ {title:'Exercice 5 — Application : taux continu équivalent',gen(){
+   const r=pick([.02,.05,.1,.2]),T=[r,-r*r/2,r*r*r/3,-Math.pow(r,4)/4];
+   let acc=0;const rows=T.map((t,i)=>{acc+=t;return `<tr><td>${i+1}</td><td>${fmt(acc,7)}</td><td>${fmt(Math.abs(Math.log(1+r)-acc),8)}</td></tr>`}).join('');
+   return {q:`Un placement rapporte ${fmt(r*100,0)} % sur un an. Son taux continu équivalent est ln(1 + r). Approcher ln(1 + r) par les polynômes de Taylor d’ordres 1 à 4 autour de r = 0 et comparer à la valeur exacte.`,
+   sol:`<p>Avec f(r) = ln(1+r) : f(0) = 0, f′(0) = 1, f″(0) = −1, f‴(0) = 2, f<sup>(4)</sup>(0) = −6. Donc ln(1+r) ≈ r − r²/2 + r³/3 − r⁴/4.</p>
+   <div class="scroll"><table class="mini"><tr><th>ordre</th><th>approximation pour r = ${fmt(r,2)}</th><th>erreur</th></tr>${rows}</table></div>
+   <p>Valeur exacte : ln(${fmt(1+r,2)}) = <b>${fmt(Math.log(1+r),7)}</b>. L’approximation d’ordre 1 (r) suffit pour de petits taux ; elle surestime de plus en plus quand r grandit.</p>`};
+ }},
+ {title:'Exercice 6 — Combien de termes pour e<sup>x</sup> ?',gen(){
+   const x=pick([1,.5,2,-1,-.5]),ex=Math.exp(x);let acc=0,first=-1,rows='';
+   for(let n=0;n<=8;n++){acc+=Math.pow(x,n)/fact(n);const e=Math.abs(ex-acc);if(first<0&&e<1e-3)first=n;rows+=`<tr><td>${n}</td><td>${fmt(acc,6)}</td><td>${fmt(e,8)}</td></tr>`}
+   return {q:`Approcher e<sup>${kS(String(x).replace('.',','))}</sup> par P<sub>n</sub>(${kS(String(x).replace('.',','))}) autour de 0. À partir de quel ordre n l’erreur est-elle inférieure à 10<sup>−3</sup> ?`,
+   sol:`<p>P<sub>n</sub>(x) = Σ xⁱ/i!, donc P<sub>n</sub>(${kS(String(x).replace('.',','))}) s’obtient en ajoutant les termes un à un.</p>
+   <div class="scroll"><table class="mini"><tr><th>n</th><th>P<sub>n</sub>(x)</th><th>erreur</th></tr>${rows}</table></div>
+   <p>Valeur exacte : ${fmt(ex,7)}. L’erreur passe sous 10<sup>−3</sup> dès <b>n = ${first}</b>.</p>`};
+ }}
+];
+function mountExercises(root){
+  EX.forEach(ex=>{
+    const card=el(`<article class="card ex"><h3><span class="badge">Exo</span>${ex.title}</h3><div class="q"></div><div class="row"><button class="btn alt new" type="button">↻ Nouvelle variante</button><button class="btn show" type="button">Afficher la correction</button></div><div class="sol" hidden></div></article>`);
+    root.appendChild(card);
+    const q=card.querySelector('.q'),sol=card.querySelector('.sol'),show=card.querySelector('.show');
+    let cur;
+    const gen=()=>{cur=ex.gen();q.innerHTML=cur.q;sol.innerHTML=cur.sol;sol.hidden=true;show.textContent='Afficher la correction'};
+    card.querySelector('.new').addEventListener('click',gen);
+    show.addEventListener('click',()=>{
+      sol.hidden=!sol.hidden;show.textContent=sol.hidden?'Afficher la correction':'Masquer la correction';
+      if(!sol.hidden&&cur.after)cur.after(sol);
+    });
+    gen();
+  });
+}
+
+/* ======================= Quiz ======================= */
+const QZ=[
+ {q:'Que représente P₁(x) = f(a) + f′(a)(x − a) ?',o:['La droite tangente à f en a','La dérivée de f','Le polynôme de degré 2','Une primitive de f'],a:0,e:'P₁ est l’approximation linéaire, c’est-à-dire la tangente en x = a.'},
+ {q:'Quel est P₂ de eˣ autour de 0 ?',o:['1 + x','1 + x + x²/2','1 + x + x²','x + x²/2'],a:1,e:'Toutes les dérivées de eˣ valent 1 en 0, et le coefficient de x² est 1/2!.'},
+ {q:'Le coefficient de (x − a)³ dans Pₙ est…',o:['f‴(a)','f‴(a)/3','f‴(a)/6','f‴(a)/9'],a:2,e:'On divise par 3! = 6.'},
+ {q:'h(a) = 2, h′(a) = 0, h″(a) = −2. Que se passe-t-il en a ?',o:['Minimum local','Maximum local','Point d’inflexion','On ne peut pas savoir'],a:1,e:'Le premier terme non nul est −(x−a)² : h est en dessous de sa tangente horizontale, des deux côtés.'},
+ {q:'h′(a) = h″(a) = 0 et h‴(a) = 5. La courbe…',o:['reste au-dessus de sa tangente','reste en dessous','traverse sa tangente (en dessous à gauche, au-dessus à droite)','est une droite'],a:2,e:'Le terme dominant 5/6·(x−a)³ change de signe en a.'},
+ {q:'Quand l’ordre n augmente, l’approximation de Taylor…',o:['s’améliore près de a','s’améliore partout','se dégrade','ne change pas'],a:0,e:'L’amélioration est locale : elle vaut pour x suffisamment proche de a.'}
+];
+function mountQuiz(root){
+  let score=0,done=0;
+  const sc=el('<p><b>Score : <span class="sc">0</span> / '+QZ.length+'</b></p>');root.appendChild(sc);
+  QZ.forEach((z,i)=>{
+    const b=el(`<div><p><b>${i+1}.</b> ${z.q}</p></div>`),fb=el('<div class="fb"></div>');
+    z.o.forEach((t,j)=>{
+      const btn=el(`<button class="opt" type="button">${t}</button>`);
+      btn.addEventListener('click',()=>{
+        b.querySelectorAll('.opt').forEach((x,k)=>{x.disabled=true;if(k===z.a)x.classList.add('ok')});
+        if(j!==z.a)btn.classList.add('ko');else score++;
+        done++;fb.textContent=(j===z.a?'Exact. ':'Pas tout à fait. ')+z.e;sc.querySelector('.sc').textContent=score;
+      });
+      b.appendChild(btn);
+    });
+    b.appendChild(fb);root.appendChild(b);
+  });
+  const rs=el('<button class="btn alt" type="button">Recommencer</button>');
+  rs.addEventListener('click',()=>{root.innerHTML='';mountQuiz(root)});root.appendChild(rs);
+}
+
+/* ======================= Initialisation ======================= */
+mountIntro(document.getElementById('introApp'));
+mountPoly(document.getElementById('polyApp'));
+mountTaylor(document.getElementById('gaussApp'),{key:'gauss',a:0,lockA:true,n:2,w:2.5,all:false,nmax:12});
+mountTaylor(document.getElementById('expApp'),{key:'exp',a:0,lockA:true,n:3,w:3,all:true,t:.6});
+mountTaylor(document.getElementById('lnApp'),{key:'ln',a:1,lockA:true,n:3,w:.95,t:-.5});
+mountTaylor(document.getElementById('freeApp'),{key:'sin',select:true,n:5,w:4,nmax:12});
+mountGrid(document.getElementById('gridApp'));
+mountCalc(document.getElementById('calcApp'));
+mountExercises(document.getElementById('exApp'));
+mountQuiz(document.getElementById('quizApp'));
+</script>
+</body>
+</html>

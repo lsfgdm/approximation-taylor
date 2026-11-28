@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Approximations de Taylor - Cours Interactif</title>
+    
+    <!-- MathJax pour les formules mathématiques -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <!-- Chart.js pour les graphiques -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #1e293b;
+            --bg: #f8fafc;
+            --card-bg: #ffffff;
+            --text: #334155;
+            --border: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            line-height: 1.6;
+            color: var(--text);
+            background-color: var(--bg);
+            margin: 0;
+            padding: 0;
+        }
+
+        header {
+            background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+            color: white;
+            text-align: center;
+            padding: 3rem 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        header h1 { margin: 0; font-size: 2.5rem; }
+        header p { font-size: 1.2rem; opacity: 0.9; }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+        }
+
+        h2 { color: var(--secondary); border-bottom: 2px solid var(--primary); padding-bottom: 0.5rem; display: inline-block; }
+        h3 { color: var(--primary); margin-top: 1.5rem; }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin: 1rem 0;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background-color 0.2s;
+        }
+
+        button:hover { background-color: #1d4ed8; }
+        button.active { background-color: #1e40af; box-shadow: inset 0 2px 4px rgba(0,0,0,0.2); }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+            margin-top: 1rem;
+        }
+
+        .exercise {
+            background: #f1f5f9;
+            border-left: 4px solid var(--primary);
+            padding: 1rem;
+            margin-bottom: 1rem;
+            border-radius: 0 6px 6px 0;
+        }
+
+        .solution {
+            display: none;
+            background: white;
+            padding: 1rem;
+            margin-top: 1rem;
+            border-radius: 6px;
+            border: 1px dashed var(--primary);
+        }
+
+        .btn-solution {
+            background-color: #475569;
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        .math { font-size: 1.1rem; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Approximations de Taylor</h1>
+        <p>Unité 2 : Calcul à une variable - Mathématiques Appliquées pour les Affaires</p>
+    </header>
+
+    <div class="container">
+
+        <!-- Section 1 : Motivation -->
+        <section class="card">
+            <h2>1. Pourquoi les polynômes ?</h2>
+            <p>Dans les problèmes de calcul (limites, dérivées, intégrales), il est beaucoup plus facile de travailler avec des polynômes qu'avec des fonctions composites complexes.</p>
+            <p>Considérons la fonction complexe : \( f(x) = e^{x/(x-1)} \cdot \ln(1 + x^2) \)</p>
+            <p>Et le polynôme : \( p(x) = x^2 - x^3 - x^4 \)</p>
+            <p>Bien qu'ils semblent différents, <strong>ils sont extrêmement proches au voisinage de \( x = 0 \)</strong>.</p>
+            
+            <div class="chart-container">
+                <canvas id="motivationChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Section 2 : Courbe en cloche -->
+        <section class="card">
+            <h2>2. Exemple motivant : La courbe en cloche (Gaussienne)</h2>
+            <p>Considérons la fonction gaussienne : \( g(x) = e^{-x^2} \)</p>
+            <p>Cliquez sur les boutons pour voir comment l'approximation de Taylor s'améliore avec l'ordre :</p>
+            
+            <div class="controls">
+                <button onclick="updateGaussian(0)" class="active" id="btn-g0">Ordre 0 (Ligne)</button>
+                <button onclick="updateGaussian(2)" id="btn-g2">Ordre 2 (Quadratique)</button>
+                <button onclick="updateGaussian(4)" id="btn-g4">Ordre 4</button>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="gaussianChart"></canvas>
+            </div>
+            <p class="math" id="gaussianFormula" style="text-align: center; margin-top: 1rem; font-weight: bold; color: var(--primary);"></p>
+        </section>
+
+        <!-- Section 3 : Théorème de Taylor (e^x) -->
+        <section class="card">
+            <h2>3. Théorème de Taylor : Exemple de \(e^x\)</h2>
+            <p>La formule générale de l'approximation de Taylor d'ordre \(n\) au point \(a\) est :</p>
+            <p class="math" style="text-align: center; overflow-x: auto;">
+                \( P_n(x) = \sum_{i=0}^{n} \frac{1}{i!}f^{(i)}(a)(x-a)^i \)
+            </p>
+            <p>Prenons \( f(x) = e^x \) autour de \( x = 0 \). Puisque \( f^{(n)}(0) = 1 \) pour tout \( n \) :</p>
+            <p class="math" style="text-align: center;">\( P_n(x) = 1 + x + \frac{1}{2}x^2 + \dots + \frac{1}{n!}x^n \)</p>
+            
+            <div class="controls">
+                <button onclick="updateExp(1)" id="btn-e1" class="active">Ordre 1</button>
+                <button onclick="updateExp(2)" id="btn-e2">Ordre 2</button>
+                <button onclick="updateExp(3)" id="btn-e3">Ordre 3</button>
+                <button onclick="updateExp(4)" id="btn-e4">Ordre 4</button>
+                <button onclick="updateExp(5)" id="btn-e5">Ordre 5</button>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="expChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Section 4 : Exemple Logarithme -->
+        <section class="card">
+            <h2>4. Exemple : \( f(x) = \ln(x) \) autour de \( x = 1 \)</h2>
+            <p>Calculons l'approximation de Taylor d'ordre 3 :</p>
+            <ul>
+                <li>\( f(1) = 0 \)</li>
+                <li>\( f'(x) = 1/x \Rightarrow f'(1) = 1 \)</li>
+                <li>\( f''(x) = -1/x^2 \Rightarrow f''(1) = -1 \)</li>
+                <li>\( f'''(x) = 2/x^3 \Rightarrow f'''(1) = 2 \)</li>
+            </ul>
+            <p class="math" style="text-align: center;">\( P_3(x) = (x-1) - \frac{1}{2}(x-1)^2 + \frac{1}{3}(x-1)^3 \)</p>
+
+            <div class="chart-container">
+                <canvas id="logChart"></canvas>
+            </div>
+        </section>
+
+        <!-- Section 5 : Exercices corrigés -->
+        <section class="card">
+            <h2>5. Exercices corrigés</h2>
+            
+            <div class="exercise">
+                <h3>Exercice 1</h3>
+                <p>Calculez l'approximation de Taylor d'ordre 3 de la fonction \( f(x) = \frac{1}{1-x} \) autour de \( x = 0 \).</p>
+                <button class="btn-solution" onclick="toggleSolution('sol1')">Voir la correction</button>
+                <div class="solution" id="sol1">
+                    <p><strong>Correction :</strong></p>
+                    <p>On calcule les dérivées successives en \( x = 0 \) :</p>
+                    <p>\( f(x) = (1-x)^{-1} \Rightarrow f(0) = 1 \)</p>
+                    <p>\( f'(x) = (1-x)^{-2} \Rightarrow f'(0) = 1 \)</p>
+                    <p>\( f''(x) = 2(1-x)^{-3} \Rightarrow f''(0) = 2 \)</p>
+                    <p>\( f'''(x) = 6(1-x)^{-4} \Rightarrow f'''(0) = 6 \)</p>
+                    <p>La formule de Taylor donne :</p>
+                    <p>\( P_3(x) = f(0) + f'(0)x + \frac{f''(0)}{2!}x^2 + \frac{f'''(0)}{3!}x^3 \)</p>
+                    <p>\( P_3(x) = 1 + x + \frac{2}{2}x^2 + \frac{6}{6}x^3 = \mathbf{1 + x + x^2 + x^3} \)</p>
+                    <p><em>(Note : C'est la série géométrique tronquée !)</em></p>
+                </div>
+            </div>
+
+            <div class="exercise">
+                <h3>Exercice 2</h3>
+                <p>On sait qu'une fonction \( h(x) \) vérifie : \( h(1) = 2 \), \( h'(1) = 3 \), \( h''(1) = 0 \), \( h'''(1) = 0 \), \( h^{(4)}(1) = 0 \), et \( h^{(5)}(1) = 4 \).</p>
+                <p>Donnez le polynôme de Taylor d'ordre 5 de \( h \) autour de \( x = 1 \).</p>
+                <button class="btn-solution" onclick="toggleSolution('sol2')">Voir la correction</button>
+                <div class="solution" id="sol2">
+                    <p><strong>Correction :</strong></p>
+                    <p>On applique directement la formule avec les valeurs données :</p>
+                    <p>\( P_5(x) = h(1) + h'(1)(x-1) + \frac{h''(1)}{2!}(x-1)^2 + \dots + \frac{h^{(5)}(1)}{5!}(x-1)^5 \)</p>
+                    <p>Comme les dérivées 2, 3 et 4 sont nulles en 1, les termes correspondants disparaissent :</p>
+                    <p>\( P_5(x) = 2 + 3(x-1) + 0 + 0 + 0 + \frac{4}{120}(x-1)^5 \)</p>
+                    <p>Soit : \( \mathbf{P_5(x) = 2 + 3(x-1) + \frac{1}{30}(x-1)^5} \)</p>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // --- CONFIGURATION DE BASE POUR CHART.JS ---
+        Chart.defaults.font.family = "'Segoe UI', Roboto, sans-serif";
+        Chart.defaults.color = '#64748b';
+
+        // --- SECTION 1 : MOTIVATION ---
+        const xMotivation = [];
+        const yF = [];
+        const yP = [];
+        for (let x = -0.5; x <= 0.5; x += 0.01) {
+            xMotivation.push(x);
+            let fx = Math.exp(x / (x - 1)) * Math.log(1 + x * x);
+            yF.push(fx);
+            let px = Math.pow(x, 2) - Math.pow(x, 3) - Math.pow(x, 4);
+            yP.push(px);
+        }
+
+        new Chart(document.getElementById('motivationChart'), {
+            type: 'line',
+            data: {
+                labels: xMotivation.map(v => v.toFixed(2)),
+                datasets: [
+                    {
+                        label: 'f(x) = e^{x/(x-1)} ln(1+x²)',
+                        data: yF,
+                        borderColor: '#ef4444',
+                        borderWidth: 2,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'p(x) = x² - x³ - x⁴',
+                        data: yP,
+                        borderColor: '#3b82f6',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { title: { display: true, text: 'Superposition au voisinage de x=0' } },
+                scales: { x: { title: { display: true, text: 'x' } }, y: { title: { display: true, text: 'y' } } }
+            }
+        });
+
+        // --- SECTION 2 : COURBE EN CLOCHE ---
+        const xGauss = [];
+        const yGauss = [];
+        for (let x = -2.5; x <= 2.5; x += 0.05) {
+            xGauss.push(x);
+            yGauss.push(Math.exp(-x * x));
+        }
+
+        const gaussChart = new Chart(document.getElementById('gaussianChart'), {
+            type: 'line',
+            data: {
+                labels: xGauss.map(v => v.toFixed(1)),
+                datasets: [
+                    {
+                        label: 'g(x) = e^{-x²}',
+                        data: yGauss,
+                        borderColor: '#ef4444',
+                        borderWidth: 3,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'Approximation P_n(x)',
+                        data: [],
+                        borderColor: '#8b5cf6',
+                        borderWidth: 2,
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { x: { title: { display: true, text: 'x' } }, y: { title: { display: true, text: 'y' } } }
+            }
+        });
+
+        function updateGaussian(order) {
+            document.querySelectorAll('[id^="btn-g"]').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-g${order}`).classList.add('active');
+
+            const yPoly = [];
+            let formula = "";
+
+            for (let x of xGauss) {
+                let val = 0;
+                if (order === 0) {
+                    val = 1;
+                    formula = "P_0(x) = 1";
+                } else if (order === 2) {
+                    val = 1 - x * x;
+                    formula = "P_2(x) = 1 - x^2";
+                } else if (order === 4) {
+                    val = 1 - x * x + Math.pow(x, 4) / 2;
+                    formula = "P_4(x) = 1 - x^2 + \\frac{x^4}{2}";
+                }
+                yPoly.push(val);
+            }
+
+            gaussChart.data.datasets[1].data = yPoly;
+            gaussChart.update();
+            
+            document.getElementById('gaussianFormula').innerHTML = `\\( ${formula} \\)`;
+            
+            // CORRECTION : On vérifie que MathJax est bien chargé avant de l'appeler
+            if (window.MathJax) {
+                MathJax.typesetPromise();
+            }
+        }
+
+        // Initialisation
+        updateGaussian(0);
+
+        // --- SECTION 3 : FONCTION EXPONENTIELLE ---
+        const xExp = [];
+        const yExp = [];
+        for (let x = -2; x <= 2; x += 0.1) {
+            xExp.push(x);
+            yExp.push(Math.exp(x));
+        }
+
+        function factorial(n) {
+            if (n === 0 || n === 1) return 1;
+            let res = 1;
+            for (let i = 2; i <= n; i++) res *= i;
+            return res;
+        }
+
+        const expChart = new Chart(document.getElementById('expChart'), {
+            type: 'line',
+            data: {
+                labels: xExp.map(v => v.toFixed(1)),
+                datasets: [
+                    {
+                        label: 'f(x) = e^x',
+                        data: yExp,
+                        borderColor: '#ef4444',
+                        borderWidth: 3,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'P_n(x)',
+                        data: [],
+                        borderColor: '#3b82f6',
+                        borderWidth: 2,
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { x: { title: { display: true, text: 'x' } }, y: { title: { display: true, text: 'y' } } }
+            }
+        });
+
+        function updateExp(order) {
+            document.querySelectorAll('[id^="btn-e"]').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-e${order}`).classList.add('active');
+
+            const yPoly = [];
+            for (let x of xExp) {
+                let sum = 0;
+                for (let i = 0; i <= order; i++) {
+                    sum += Math.pow(x, i) / factorial(i);
+                }
+                yPoly.push(sum);
+            }
+
+            expChart.data.datasets[1].data = yPoly;
+            expChart.data.datasets[1].label = `P_${order}(x)`;
+            expChart.update();
+        }
+
+        updateExp(1); // Initialisation
+
+        // --- SECTION 4 : LOGARITHME ---
+        const xLog = [];
+        const yLog = [];
+        const yLogTaylor = [];
+        
+        for (let x = 0.1; x <= 2.5; x += 0.05) {
+            xLog.push(x);
+            yLog.push(Math.log(x));
+            
+            let t = x - 1;
+            let p3 = t - (Math.pow(t, 2) / 2) + (Math.pow(t, 3) / 3);
+            yLogTaylor.push(p3);
+        }
+
+        new Chart(document.getElementById('logChart'), {
+            type: 'line',
+            data: {
+                labels: xLog.map(v => v.toFixed(1)),
+                datasets: [
+                    {
+                        label: 'f(x) = ln(x)',
+                        data: yLog,
+                        borderColor: '#3b82f6',
+                        borderWidth: 3,
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'P_3(x)',
+                        data: yLogTaylor,
+                        borderColor: '#f59e0b',
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { 
+                    x: { title: { display: true, text: 'x' } }, 
+                    y: { title: { display: true, text: 'y' } } 
+                }
+            }
+        });
+
+        // --- GESTION DES SOLUTIONS D'EXERCICES ---
+        function toggleSolution(id) {
+            const sol = document.getElementById(id);
+            if (sol.style.display === 'block') {
+                sol.style.display = 'none';
+            } else {
+                sol.style.display = 'block';
+            }
+        }
+    </script>
+</body>
+</html>

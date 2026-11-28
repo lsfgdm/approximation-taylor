@@ -1,0 +1,1074 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Approximations de Taylor — Application interactive</title>
+<style>
+:root{
+  --bg:#0f1424; --panel:#171e35; --panel2:#1e2742; --ink:#e8ecf7; --muted:#9aa3c0;
+  --accent:#5cc8ff; --accent2:#b07cff; --good:#54e2a3; --warn:#ffb454; --bad:#ff6b8a;
+  --grid:#2a3457; --line1:#5cc8ff; --line2:#b07cff; --line3:#ffb454; --line4:#54e2a3; --line5:#ff6b8a;
+  --radius:14px; --shadow:0 10px 30px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:radial-gradient(1200px 600px at 80% -10%,#1a2342 0,transparent 60%),var(--bg);
+  color:var(--ink); line-height:1.6;
+}
+.wrap{max-width:1180px; margin:0 auto; padding:0 18px}
+/* Header */
+header{position:sticky; top:0; z-index:50; backdrop-filter:blur(10px);
+  background:rgba(15,20,36,.85); border-bottom:1px solid #2a3457}
+.head{display:flex; align-items:center; gap:14px; padding:12px 0; flex-wrap:wrap}
+.brand{font-weight:800; font-size:1.05rem; letter-spacing:.3px}
+.brand span{color:var(--accent)}
+nav{margin-left:auto; display:flex; gap:6px; flex-wrap:wrap}
+nav a{color:var(--muted); text-decoration:none; font-size:.85rem; padding:6px 10px; border-radius:8px; transition:.15s}
+nav a:hover{color:var(--ink); background:var(--panel2)}
+/* Hero */
+.hero{padding:46px 0 30px}
+.hero h1{font-size:clamp(1.8rem,5vw,2.9rem); margin:0 0 8px; line-height:1.15}
+.hero p.sub{color:var(--muted); font-size:clamp(.95rem,2.2vw,1.1rem); margin:0 0 18px; max-width:60ch}
+.pill{display:inline-block; padding:4px 12px; border-radius:999px; background:var(--panel2);
+  color:var(--accent); font-size:.8rem; margin-bottom:14px; border:1px solid #2c375a}
+/* Sections */
+section{padding:34px 0; border-top:1px solid #1d2742}
+.sec-head{display:flex; align-items:baseline; gap:14px; margin-bottom:8px; flex-wrap:wrap}
+.sec-num{font-size:.8rem; font-weight:800; color:var(--accent); letter-spacing:2px}
+h2{font-size:clamp(1.4rem,3.6vw,2rem); margin:0}
+.lead{color:var(--muted); max-width:70ch}
+/* Cards / panels */
+.card{background:var(--panel); border:1px solid #2a3457; border-radius:var(--radius); padding:18px; box-shadow:var(--shadow); min-width:0; overflow-wrap:anywhere}
+.grid2{display:grid; gap:18px; grid-template-columns:1fr 1fr}
+.grid2>*{min-width:0}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+.grid3{display:grid; gap:16px; grid-template-columns:repeat(3,1fr)}
+.grid3>*{min-width:0}
+@media (max-width:900px){.grid3{grid-template-columns:1fr}}
+/* Math / callouts */
+.box{background:var(--panel2); border-left:3px solid var(--accent); padding:12px 14px; border-radius:8px; margin:12px 0}
+.box.warn{border-left-color:var(--warn)}
+.box.good{border-left-color:var(--good)}
+.box.bad{border-left-color:var(--bad)}
+.box h4{margin:0 0 6px; font-size:.95rem; color:var(--accent)}
+.math{font-family:"Cambria Math","Latin Modern Math",Georgia,serif; font-style:italic; font-size:1.02rem; overflow-x:auto; padding:2px 0}
+.math sub,.math sup{font-style:normal}
+.kbd{font-family:ui-monospace,Menlo,Consolas,monospace; background:#0c1124; border:1px solid #2a3457; border-radius:6px; padding:1px 7px; font-size:.85rem}
+/* Controls */
+.controls{display:flex; flex-direction:column; gap:14px}
+.ctrl{display:flex; flex-direction:column; gap:6px}
+.ctrl label{font-size:.85rem; color:var(--muted); display:flex; justify-content:space-between; gap:8px}
+.ctrl label b{color:var(--ink); font-variant-numeric:tabular-nums}
+input[type=range]{width:100%; accent-color:var(--accent)}
+select,button,input[type=number]{background:var(--panel2); color:var(--ink); border:1px solid #2a3457;
+  border-radius:8px; padding:8px 10px; font-size:.9rem; cursor:pointer; font-family:inherit}
+button{transition:.15s}
+button:hover{border-color:var(--accent); color:var(--accent)}
+button.primary{background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#0a0f1f; font-weight:700; border:none}
+.btnrow{display:flex; gap:8px; flex-wrap:wrap}
+.btnrow button{padding:7px 12px}
+.chips{display:flex; gap:6px; flex-wrap:wrap}
+.chip{padding:5px 11px; border-radius:999px; background:var(--panel2); border:1px solid #2a3457;
+  font-size:.82rem; cursor:pointer; color:var(--muted); user-select:none}
+.chip.active{background:var(--accent); color:#0a0f1f; border-color:var(--accent); font-weight:700}
+/* Canvas */
+.canvas-card{background:var(--panel); border:1px solid #2a3457; border-radius:var(--radius); padding:14px}
+canvas{display:block; width:100%; height:auto; border-radius:8px; background:#0c1124}
+.legend{display:flex; gap:14px; flex-wrap:wrap; margin-top:10px; font-size:.82rem}
+.legend span{display:flex; align-items:center; gap:6px}
+.swatch{width:18px; height:3px; border-radius:2px}
+.info-row{display:flex; gap:18px; flex-wrap:wrap; margin-top:10px; font-size:.85rem}
+.info-row .v{color:var(--ink); font-variant-numeric:tabular-nums; font-weight:700}
+.info-row .k{color:var(--muted)}
+/* Formula display */
+.formula{font-family:"Cambria Math",Georgia,serif; font-style:italic; background:#0c1124;
+  border:1px solid #2a3457; border-radius:8px; padding:12px 14px; overflow-x:auto; white-space:nowrap}
+.steps{counter-reset:step; list-style:none; padding:0; margin:10px 0}
+.steps li{position:relative; padding:8px 8px 8px 34px; margin:6px 0; background:var(--panel2); border-radius:8px; font-size:.92rem}
+.steps li::before{counter-increment:step; content:counter(step); position:absolute; left:8px; top:8px;
+  width:20px; height:20px; background:var(--accent); color:#0a0f1f; border-radius:50%;
+  display:flex; align-items:center; justify-content:center; font-size:.75rem; font-weight:800; font-style:normal}
+/* Exercises */
+.exo{background:var(--panel); border:1px solid #2a3457; border-radius:var(--radius); padding:18px; margin:14px 0}
+.exo h3{margin:0 0 6px; color:var(--accent2); font-size:1.1rem}
+.q{color:var(--ink); margin:8px 0}
+details{margin-top:10px; background:var(--panel2); border-radius:8px; padding:8px 12px; border:1px solid #2a3457}
+summary{cursor:pointer; font-weight:700; color:var(--good); user-select:none}
+details[open] summary{margin-bottom:8px}
+.answer p{margin:6px 0}
+table.deriv{width:100%; border-collapse:collapse; margin:8px 0; font-size:.9rem}
+table.deriv th,table.deriv td{border:1px solid #2a3457; padding:7px 9px; text-align:center}
+table.deriv th{background:var(--panel2); color:var(--accent)}
+table.deriv td:first-child{font-style:italic; color:var(--muted)}
+footer{padding:40px 0 60px; text-align:center; color:var(--muted); font-size:.85rem; border-top:1px solid #1d2742}
+.small{font-size:.82rem; color:var(--muted)}
+.tag{font-size:.72rem; padding:2px 8px; border-radius:6px; background:var(--panel2); color:var(--muted); margin-left:6px}
+.note{font-size:.82rem; color:var(--muted); margin-top:6px}
+ul.clean{padding-left:18px}
+ul.clean li{margin:5px 0}
+.hist{display:flex; gap:14px; flex-wrap:wrap; margin-top:10px}
+.hist .p{flex:1 1 200px; background:var(--panel2); border-radius:10px; padding:12px; min-width:180px}
+.hist .p b{color:var(--accent)}
+@media (max-width:560px){.hero{padding:30px 0 20px} section{padding:24px 0}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap head">
+    <div class="brand">Approximations de <span>Taylor</span></div>
+    <nav>
+      <a href="#intro">Intro</a>
+      <a href="#polynomes">Polynômes</a>
+      <a href="#cloche">Courbe en cloche</a>
+      <a href="#theoreme">Théorème</a>
+      <a href="#exemples">Exemples</a>
+      <a href="#esquisses">Esquisses</a>
+      <a href="#exercices">Exercices</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <span class="pill">Applied Mathematics for Business · BBA · 2025-2026</span>
+    <h1>Approximations de Taylor</h1>
+    <p class="sub">Une application web interactive pour explorer, visualiser et pratiquer les approximations polynomiales de Taylor à partir du cours « Lecture 5a ». Ajustez les valeurs, comparez les courbes et testez votre compréhension.</p>
+  </div>
+
+  <!-- ============ INTRO ============ -->
+  <section id="intro">
+    <div class="sec-head"><span class="sec-num">I · MOTIVATION</span></div>
+    <h2>Pourquoi approximer une fonction par un polynôme ?</h2>
+    <p class="lead">Le cours commence par une question : préférez-vous travailler avec une fonction compliquée ou avec un simple polynôme ? Il s'avère que, près de l'origine, certaines fonctions complexes sont <em>presque indiscernables</em> d'un polynôme. Ce polynôme est l'<b>approximation de Taylor</b>.</p>
+
+    <div class="grid2" style="margin-top:18px">
+      <div class="card">
+        <h4 style="margin:0 0 10px;color:var(--accent)">Les deux candidats</h4>
+        <p class="small">Fonction compliquée :</p>
+        <div class="formula">f(x) = e<sup>x/(x−1)</sup> · ln(1 + x²)</div>
+        <p class="small" style="margin-top:10px">Polynôme :</p>
+        <div class="formula">p(x) = x² − x³ − x⁴/4</div>
+        <div class="box good" style="margin-top:12px">
+          <h4>Idée clé</h4>
+          Pour x proche de 0, ces deux fonctions se superposent presque parfaitement. <code class="kbd">p(x)</code> est une approximation de Taylor de <code class="kbd">f(x)</code> autour de x = 0.
+        </div>
+      </div>
+      <div class="canvas-card">
+        <canvas id="cv-intro" width="700" height="380"></canvas>
+        <div class="controls" style="margin-top:12px">
+          <div class="ctrl">
+            <label>Fenêtre : x ∈ [−w, w] <b id="intro-w-val">0.5</b></label>
+            <input type="range" id="intro-w" min="0.05" max="3" step="0.05" value="0.5">
+          </div>
+          <div class="btnrow">
+            <button class="chip active" data-intro-show="both">f et p</button>
+            <button class="chip" data-intro-show="f">f seule</button>
+            <button class="chip" data-intro-show="p">p seule</button>
+          </div>
+          <div class="info-row" id="intro-info"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ POLYNOMES ============ -->
+  <section id="polynomes">
+    <div class="sec-head"><span class="sec-num">II · RAPPEL</span></div>
+    <h2>Polynômes : la base des approximations</h2>
+    <p class="lead">Un polynôme de degré n s'écrit comme une somme finie de monômes. Leurs dérivées et intégrales se calculent <em>exactement</em> et <em>rapidement</em> — c'est ce qui en fait le candidat idéal pour approcher n'importe quelle fonction.</p>
+    <div class="grid2" style="margin-top:18px">
+      <div class="card">
+        <h4 style="margin:0 0 8px;color:var(--accent)">Définition</h4>
+        <div class="formula">p(x) = c₀ + c₁x + c₂x² + c₃x³ + … + cₙxⁿ = Σᵢ₌₀ⁿ cᵢ xⁱ</div>
+        <div class="box" style="margin-top:12px">
+          <h4>Pourquoi un polynôme ?</h4>
+          <ul class="clean">
+            <li>Dérivées et intégrales toujours exactes (homme ou machine).</li>
+            <li>Évaluation rapide (méthode de Horner).</li>
+            <li>La <b>tangente</b> à une fonction en un point est déjà un polynôme de degré 1 — l'approximation linéaire.</li>
+            <li>En augmentant le degré, l'approximation s'améliore : c'est l'approximation de Taylor.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card">
+        <h4 style="margin:0 0 10px;color:var(--accent)">Visualisez un polynôme</h4>
+        <div class="controls">
+          <div class="grid3" style="gap:8px">
+            <div class="ctrl"><label>c₀ <b id="p-c0-val">0</b></label><input type="range" id="p-c0" min="-5" max="5" step="0.1" value="0"></div>
+            <div class="ctrl"><label>c₁ <b id="p-c1-val">1</b></label><input type="range" id="p-c1" min="-5" max="5" step="0.1" value="1"></div>
+            <div class="ctrl"><label>c₂ <b id="p-c2-val">0</b></label><input type="range" id="p-c2" min="-5" max="5" step="0.1" value="0"></div>
+            <div class="ctrl"><label>c₃ <b id="p-c3-val">0</b></label><input type="range" id="p-c3" min="-5" max="5" step="0.1" value="0"></div>
+            <div class="ctrl"><label>c₄ <b id="p-c4-val">0</b></label><input type="range" id="p-c4" min="-5" max="5" step="0.1" value="0"></div>
+            <div class="ctrl"><label>c₅ <b id="p-c5-val">0</b></label><input type="range" id="p-c5" min="-5" max="5" step="0.1" value="0"></div>
+          </div>
+          <div class="formula" id="p-formula">p(x) = x</div>
+        </div>
+        <canvas id="cv-poly" width="700" height="320" style="margin-top:10px"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CLOCHE ============ -->
+  <section id="cloche">
+    <div class="sec-head"><span class="sec-num">III · EXEMPLE MOTIVATEUR</span></div>
+    <h2>La courbe en cloche (Gaussienne)</h2>
+    <p class="lead">La fonction de Gauss g(x) = e<sup>−x²</sup> est omniprésente en statistiques. Sa tangente en 0 est une droite horizontale (très mauvaise approximation dès qu'on s'écarte). Une approximation <em>quadratique</em> donne déjà bien mieux : e<sup>−x²</sup> ≈ 1 − x².</p>
+
+    <div class="hist">
+      <div class="p"><b>Carl Friedrich Gauss</b><br><span class="small">(1777 – 1855) · Mathématicien allemand. La fonction gaussienne porte son nom.</span></div>
+      <div class="p"><b>g(x) = e<sup>−x²</sup></b><br><span class="small">Forme simplifiée de la distribution normale centrée réduite.</span></div>
+      <div class="p"><b>g'(x) = −2x·e<sup>−x²</sup></b><br><span class="small">g(0) = 1, g'(0) = 0 → tangente horizontale y = 1.</span></div>
+    </div>
+
+    <div class="grid2" style="margin-top:18px">
+      <div class="card">
+        <h4 style="margin:0 0 8px;color:var(--accent)">Construction de l'approximation</h4>
+        <p class="small">Dérivées successives en x = 0 :</p>
+        <table class="deriv">
+          <tr><th>x</th><th>g(x)</th><th>g'(x)</th><th>g''(x)</th></tr>
+          <tr><td>0</td><td>1</td><td>0</td><td>−2</td></tr>
+        </table>
+        <div class="box">
+          <h4>Approximation linéaire L(x)</h4>
+          <div class="formula">L(x) = g(0) + g'(0)·x = 1</div>
+        </div>
+        <div class="box good">
+          <h4>Approximation quadratique Q(x)</h4>
+          <div class="formula">Q(x) = g(0) + g'(0)·x + ½·g''(0)·x² = 1 − x²</div>
+          <p class="note">Bien meilleure que L(x) autour de 0 : on « épouse » la courbure de la cloche.</p>
+        </div>
+      </div>
+      <div class="canvas-card">
+        <canvas id="cv-cloche" width="700" height="380"></canvas>
+        <div class="controls" style="margin-top:12px">
+          <div class="ctrl">
+            <label>Fenêtre : x ∈ [−w, w] <b id="cl-w-val">1.5</b></label>
+            <input type="range" id="cl-w" min="0.2" max="4" step="0.1" value="1.5">
+          </div>
+          <div class="btnrow" id="cl-toggles">
+            <button class="chip active" data-cl="g">g(x) exacte</button>
+            <button class="chip active" data-cl="L">L(x) = 1</button>
+            <button class="chip active" data-cl="Q">Q(x) = 1 − x²</button>
+          </div>
+          <div class="info-row" id="cl-info"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ THEOREME ============ -->
+  <section id="theoreme">
+    <div class="sec-head"><span class="sec-num">IV · THÉORÈME</span></div>
+    <h2>Théorème de Taylor</h2>
+    <p class="lead">Pour toute fonction infiniment dérivable, le polynôme Pₙ construit à partir des dérivées successives en a « colle » à la fonction au voisinage de a, et converge vers f lorsque n → ∞.</p>
+    <div class="card" style="margin-top:14px">
+      <div class="formula" style="font-size:1.05rem">Pₙ(x) = f(a) + f'(a)(x−a) + ½·f''(a)(x−a)² + … + (1/n!)·f⁽ⁿ⁾(a)(x−a)ⁿ = Σᵢ₌₀ⁿ (f⁽ⁱ⁾(a)/i!) (x−a)ⁱ</div>
+      <div class="grid3" style="margin-top:14px">
+        <div class="box"><h4>P₀(x) = f(a)</h4><span class="small">Constante : valeur au point.</span></div>
+        <div class="box"><h4>P₁(x) = L(x)</h4><span class="small">Tangente : approximation linéaire.</span></div>
+        <div class="box good"><h4>Pₙ → f</h4><span class="small">Convergence locale quand n → ∞.</span></div>
+      </div>
+    </div>
+
+    <div class="hist" style="margin-top:16px">
+      <div class="p"><b>Brook Taylor</b><br><span class="small">(1685 – 1731) · Mathématicien anglais, a formalisé le théorème.</span></div>
+      <div class="p"><b>Isaac Newton</b><br><span class="small">(1643 – 1727) · Cas particuliers connus antérieurement.</span></div>
+      <div class="p"><b>James Gregory</b><br><span class="small">(1638 – 1675) · Astronome écossais, résultat probablement connu.</span></div>
+    </div>
+
+    <h3 style="margin-top:22px">Atelier interactif : construisez Pₙ</h3>
+    <p class="lead">Choisissez une fonction, le point d'expansion a et l'ordre n. La courbe exacte et les polynômes P₀…Pₙ s'affichent ensemble.</p>
+    <div class="grid2" style="margin-top:14px">
+      <div class="card">
+        <div class="controls">
+          <div class="ctrl">
+            <label>Fonction f(x)</label>
+            <select id="th-fn">
+              <option value="exp">eˣ</option>
+              <option value="gauss">e^(−x²) (cloche)</option>
+              <option value="ln">ln(x)</option>
+              <option value="sin">sin(x)</option>
+              <option value="cos">cos(x)</option>
+              <option value="sqrt">√x</option>
+              <option value="inv">1/(1−x)</option>
+              <option value="ln1p">ln(1+x)</option>
+            </select>
+          </div>
+          <div class="ctrl">
+            <label>Point d'expansion a <b id="th-a-val">0</b></label>
+            <input type="range" id="th-a" min="-2" max="2" step="0.1" value="0">
+            <span class="note" id="th-a-note"></span>
+          </div>
+          <div class="ctrl">
+            <label>Ordre n <b id="th-n-val">3</b></label>
+            <input type="range" id="th-n" min="0" max="10" step="1" value="3">
+          </div>
+          <div class="ctrl">
+            <label>Zoom (largeur de fenêtre) <b id="th-zoom-val">3</b></label>
+            <input type="range" id="th-zoom" min="0.5" max="8" step="0.1" value="3">
+          </div>
+          <div class="btnrow">
+            <button class="chip active" data-th-show="exact">f exacte</button>
+            <button class="chip active" data-th-show="pn">Pₙ courant</button>
+            <button class="chip" data-th-show="all">tous P₀…Pₙ</button>
+          </div>
+        </div>
+        <div class="formula" id="th-poly" style="margin-top:12px">P₃(x) = …</div>
+        <div class="info-row" id="th-info"></div>
+      </div>
+      <div class="canvas-card">
+        <canvas id="cv-theoreme" width="700" height="420"></canvas>
+        <div class="legend" id="th-legend"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EXEMPLES ============ -->
+  <section id="exemples">
+    <div class="sec-head"><span class="sec-num">V · EXEMPLES DU COURS</span></div>
+    <h2>Exemples détaillés</h2>
+
+    <div class="exo">
+      <h3>Exemple 1 · f(x) = eˣ autour de 0</h3>
+      <p class="q">Calculer les approximations de Taylor d'ordre 0, 1, 2, 3 puis n autour de x = 0.</p>
+      <div class="grid2">
+        <div>
+          <p class="small">Toutes les dérivées de eˣ valent eˣ, donc f⁽ᵏ⁾(0) = 1 pour tout k.</p>
+          <table class="deriv">
+            <tr><th>k</th><th>f⁽ᵏ⁾(x)</th><th>f⁽ᵏ⁾(0)</th></tr>
+            <tr><td>0</td><td>eˣ</td><td>1</td></tr>
+            <tr><td>1</td><td>eˣ</td><td>1</td></tr>
+            <tr><td>2</td><td>eˣ</td><td>1</td></tr>
+            <tr><td>3</td><td>eˣ</td><td>1</td></tr>
+          </table>
+          <div class="formula">Pₙ(x) = Σᵢ₌₀ⁿ xⁱ/i! = 1 + x + x²/2 + x³/6 + … + xⁿ/n!</div>
+        </div>
+        <div>
+          <div class="box"><h4>P₀(x) = 1</h4></div>
+          <div class="box"><h4>P₁(x) = 1 + x</h4><span class="small">tangente en 0.</span></div>
+          <div class="box good"><h4>P₂(x) = 1 + x + x²/2</h4><span class="small">prend en compte la courbure.</span></div>
+          <div class="box good"><h4>P₃(x) = 1 + x + x²/2 + x³/6</h4></div>
+          <div class="box good"><h4>Pₙ(x) → eˣ quand n → ∞</h4></div>
+        </div>
+      </div>
+      <div class="canvas-card" style="margin-top:12px">
+        <canvas id="cv-exp" width="900" height="360"></canvas>
+        <div class="controls" style="margin-top:10px">
+          <div class="ctrl">
+            <label>Ordre n affiché <b id="ex-n-val">3</b></label>
+            <input type="range" id="ex-n" min="0" max="8" step="1" value="3">
+          </div>
+          <div class="info-row" id="ex-info"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="exo">
+      <h3>Exemple 2 · f(x) = ln(x) autour de 1</h3>
+      <p class="q">Calculer P₃(x), approximation d'ordre 3 de ln(x) autour de x = 1.</p>
+      <div class="grid2">
+        <div>
+          <p class="small">Dérivées successives en a = 1 :</p>
+          <table class="deriv">
+            <tr><th>k</th><th>f⁽ᵏ⁾(x)</th><th>f⁽ᵏ⁾(1)</th></tr>
+            <tr><td>0</td><td>ln(x)</td><td>0</td></tr>
+            <tr><td>1</td><td>1/x</td><td>1</td></tr>
+            <tr><td>2</td><td>−1/x²</td><td>−1</td></tr>
+            <tr><td>3</td><td>2/x³</td><td>2</td></tr>
+          </table>
+          <ol class="steps">
+            <li>P₃(x) = f(1) + f'(1)(x−1) + ½·f''(1)(x−1)² + (1/6)·f'''(1)(x−1)³</li>
+            <li>= 0 + 1·(x−1) + ½·(−1)·(x−1)² + (1/6)·2·(x−1)³</li>
+            <li><b>= (x−1) − ½(x−1)² + ⅓(x−1)³</b></li>
+          </ol>
+        </div>
+        <div class="canvas-card">
+          <canvas id="cv-ln" width="700" height="340"></canvas>
+          <div class="controls" style="margin-top:10px">
+            <div class="ctrl">
+              <label>Ordre n <b id="ln-n-val">3</b></label>
+              <input type="range" id="ln-n" min="0" max="6" step="1" value="3">
+            </div>
+            <div class="btnrow">
+              <button class="chip active" data-ln="exact">ln(x) exacte</button>
+              <button class="chip active" data-ln="pn">Pₙ(x)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ ESQUISSES ============ -->
+  <section id="esquisses">
+    <div class="sec-head"><span class="sec-num">VI · ESQUISSES</span></div>
+    <h2>Esquisser une fonction autour d'un point</h2>
+    <p class="lead">Le signe de (Pₙ(x) − P₁(x)) indique si la fonction est au-dessus (+) ou en-dessous (−) de sa tangente autour de a. Cela permet d'esquisser l'allure de la courbe même sans connaître f explicitement.</p>
+
+    <div class="card" style="margin-top:14px">
+      <h4 style="margin:0 0 8px;color:var(--accent)">Lecture du signe de (Pₙ − P₁)</h4>
+      <div class="grid2">
+        <div class="box good"><h4>Pₙ(x) − P₁(x) &gt; 0</h4><span class="small">f est <b>au-dessus</b> de sa tangente.</span></div>
+        <div class="box bad"><h4>Pₙ(x) − P₁(x) &lt; 0</h4><span class="small">f est <b>en-dessous</b> de sa tangente.</span></div>
+      </div>
+      <p class="note" style="margin-top:8px">Selon la parité du premier terme non nul au-delà du degré 1, on obtient 4 cas types autour de a.</p>
+    </div>
+
+    <h3 style="margin-top:22px">Atelier : esquissez h(x) à partir de ses dérivées</h3>
+    <p class="lead">Entrez les valeurs des dérivées de h en a. L'application construit Pₙ, trace la tangente et indique la position de la courbe.</p>
+    <div class="grid2" style="margin-top:14px">
+      <div class="card">
+        <div class="controls">
+          <div class="grid3" style="gap:8px">
+            <div class="ctrl"><label>a</label><input type="number" id="sk-a" value="1" step="0.5"></div>
+            <div class="ctrl"><label>h(a)</label><input type="number" id="sk-h0" value="2" step="0.5"></div>
+            <div class="ctrl"><label>h'(a)</label><input type="number" id="sk-h1" value="3" step="0.5"></div>
+            <div class="ctrl"><label>h''(a)</label><input type="number" id="sk-h2" value="0" step="0.5"></div>
+            <div class="ctrl"><label>h'''(a)</label><input type="number" id="sk-h3" value="0" step="0.5"></div>
+            <div class="ctrl"><label>h⁽⁴⁾(a)</label><input type="number" id="sk-h4" value="0" step="0.5"></div>
+            <div class="ctrl"><label>h⁽⁵⁾(a)</label><input type="number" id="sk-h5" value="4" step="0.5"></div>
+          </div>
+          <div class="btnrow">
+            <button class="chip" id="sk-preset1">Ex. cours : h(1)=2</button>
+            <button class="chip" id="sk-preset2">Ex. cours : g(−2)=2</button>
+          </div>
+          <div class="formula" id="sk-poly">P₅(x) = …</div>
+          <div class="box" id="sk-sign"><h4>Position relative</h4><span class="small">…</span></div>
+        </div>
+      </div>
+      <div class="canvas-card">
+        <canvas id="cv-sketch" width="700" height="400"></canvas>
+        <div class="legend">
+          <span><span class="swatch" style="background:var(--line1)"></span>P₅(x)</span>
+          <span><span class="swatch" style="background:var(--line3)"></span>Tangente L(x)</span>
+          <span><span class="swatch" style="background:var(--line5)"></span>Point a</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EXERCICES ============ -->
+  <section id="exercices">
+    <div class="sec-head"><span class="sec-num">VII · EXERCICES CORRIGÉS</span></div>
+    <h2>Exercices interactifs</h2>
+    <p class="lead">Exercices de difficulté croissante. Essayez d'abord, puis cliquez pour afficher la correction. Certains proposent une vérification automatique de votre réponse.</p>
+
+    <div class="exo">
+      <h3>Exercice 1 — Approximation quadratique <span class="tag">automatique</span></h3>
+      <p class="q">Donnez l'approximation de Taylor d'ordre 2 de f(x) = cos(x) autour de a = 0, sous la forme P₂(x) = c₀ + c₁x + c₂x².</p>
+      <div class="grid3" style="gap:10px">
+        <div class="ctrl"><label>c₀</label><input type="number" id="ex1-c0" step="0.1"></div>
+        <div class="ctrl"><label>c₁</label><input type="number" id="ex1-c1" step="0.1"></div>
+        <div class="ctrl"><label>c₂</label><input type="number" id="ex1-c2" step="0.1"></div>
+      </div>
+      <div class="btnrow" style="margin-top:8px">
+        <button class="primary" id="ex1-check">Vérifier</button>
+        <button class="chip" id="ex1-reset">Effacer</button>
+      </div>
+      <div id="ex1-result" class="note"></div>
+      <details><summary>Correction</summary>
+        <p>cos'(x) = −sin(x), cos''(x) = −cos(x). En 0 : cos(0)=1, cos'(0)=0, cos''(0)=−1.</p>
+        <p class="formula">P₂(x) = 1 + 0·x + ½·(−1)·x² = 1 − x²/2</p>
+        <p>Soit c₀ = 1, c₁ = 0, c₂ = −0.5.</p>
+      </details>
+    </div>
+
+    <div class="exo">
+      <h3>Exercice 2 — sin(x) autour de 0</h3>
+      <p class="q">Calculez P₅(x) pour f(x) = sin(x) autour de a = 0, puis comparez avec la courbe exacte.</p>
+      <details><summary>Correction</summary>
+        <table class="deriv">
+          <tr><th>k</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th></tr>
+          <tr><td>f⁽ᵏ⁾(x)</td><td>sin x</td><td>cos x</td><td>−sin x</td><td>−cos x</td><td>sin x</td><td>cos x</td></tr>
+          <tr><td>f⁽ᵏ⁾(0)</td><td>0</td><td>1</td><td>0</td><td>−1</td><td>0</td><td>1</td></tr>
+        </table>
+        <p class="formula">P₅(x) = x − x³/6 + x⁵/120</p>
+        <p>Seuls les termes impairs survivent : la tangente est y = x, puis la courbure ramène sin vers 0.</p>
+      </details>
+      <div class="canvas-card" style="margin-top:10px">
+        <canvas id="cv-ex2" width="900" height="320"></canvas>
+        <div class="ctrl" style="margin-top:8px">
+          <label>Ordre n <b id="ex2-n-val">5</b></label>
+          <input type="range" id="ex2-n" min="1" max="11" step="2" value="5">
+        </div>
+      </div>
+    </div>
+
+    <div class="exo">
+      <h3>Exercice 3 — Approximation de 1/(1−x)</h3>
+      <p class="q">Montrez que la série de Taylor de 1/(1−x) autour de 0 est 1 + x + x² + x³ + … et identifiez le rayon de convergence.</p>
+      <details><summary>Correction</summary>
+        <p>f(x) = (1−x)⁻¹, f'(x) = (1−x)⁻², f''(x) = 2(1−x)⁻³, …, f⁽ⁿ⁾(x) = n!·(1−x)⁻ⁿ⁻¹.</p>
+        <p>En 0 : f⁽ⁿ⁾(0) = n!, donc f⁽ⁿ⁾(0)/n! = 1 pour tout n.</p>
+        <p class="formula">Pₙ(x) = 1 + x + x² + … + xⁿ = Σᵢ₌₀ⁿ xⁱ</p>
+        <p>Quand n → ∞, Pₙ(x) → 1/(1−x) si |x| &lt; 1 (série géométrique). <b>Rayon de convergence R = 1</b> : au-delà, la série diverge.</p>
+      </details>
+      <div class="canvas-card" style="margin-top:10px">
+        <canvas id="cv-ex3" width="900" height="320"></canvas>
+        <div class="ctrl" style="margin-top:8px">
+          <label>Ordre n <b id="ex3-n-val">3</b></label>
+          <input type="range" id="ex3-n" min="0" max="15" step="1" value="3">
+        </div>
+        <p class="note">Observez comment Pₙ colle à 1/(1−x) à l'intérieur du disque |x| &lt; 1 puis diverge dès qu'on dépasse.</p>
+      </div>
+    </div>
+
+    <div class="exo">
+      <h3>Exercice 4 — Esquisse (type cours)</h3>
+      <p class="q">Une fonction k vérifie k(2) = 5, k'(2) = −1, k''(2) = k'''(2) = 0, k⁽⁴⁾(2) = −12. Esquissez k autour de x = 2.</p>
+      <details><summary>Correction</summary>
+        <p>P₄(x) = 5 − (x−2) + (1/24)·(−12)·(x−2)⁴ = 5 − (x−2) − ½·(x−2)⁴.</p>
+        <p>Tangente : y = 5 − (x−2), de pente −1. Le premier terme non nul au-delà de la tangente est de degré 4 (pair) avec coefficient <b> négatif</b>.</p>
+        <p>Donc signe(k(x) − tangente) = signe(−½·(x−2)⁴) = <b>négatif des deux côtés</b> de x = 2. La courbe passe par (2, 5) avec pente −1 et reste <b>en dessous</b> de sa tangente des deux côtés (concavité vers le bas).</p>
+      </details>
+    </div>
+
+    <div class="exo">
+      <h3>Exercice 5 — Application numérique <span class="tag">automatique</span></h3>
+      <p class="q">Estimez e<sup>0.3</sup> à l'aide de P₃(0.3) pour f(x) = eˣ autour de 0. Donnez votre résultat à 4 décimales.</p>
+      <div class="ctrl" style="max-width:240px">
+        <label>P₃(0.3) ≈</label>
+        <input type="number" id="ex5-ans" step="0.0001">
+      </div>
+      <div class="btnrow" style="margin-top:8px">
+        <button class="primary" id="ex5-check">Vérifier</button>
+      </div>
+      <div id="ex5-result" class="note"></div>
+      <details><summary>Correction</summary>
+        <p>P₃(x) = 1 + x + x²/2 + x³/6.</p>
+        <p>P₃(0.3) = 1 + 0.3 + 0.045 + 0.0045 = <b>1.3495</b>.</p>
+        <p>Valeur exacte : e<sup>0.3</sup> ≈ 1.34986 — erreur ≈ 3.6×10⁻⁴.</p>
+      </details>
+    </div>
+
+    <div class="exo">
+      <h3>Exercice 6 — Choix du degré</h3>
+      <p class="q">Pour approcher ln(1+x) autour de 0 avec une erreur &lt; 10⁻³ sur [0, 0.5], quel degré minimal n choisir ?</p>
+      <details><summary>Correction (méthode empirique)</summary>
+        <p>ln(1+x) = x − x²/2 + x³/3 − x⁴/4 + … Le premier terme négligé borne l'erreur (série alternée).</p>
+        <p>À x = 0.5 : |xⁿ⁺¹/(n+1)| = 0.5ⁿ⁺¹/(n+1). Pour n = 7 : 0.5⁸/8 ≈ 4.9×10⁻⁴ &lt; 10⁻³. Pour n = 6 : 0.5⁷/7 ≈ 1.1×10⁻³ &gt; 10⁻³.</p>
+        <p><b>Degré minimal n = 7</b> (premier terme négligé de rang 8).</p>
+      </details>
+    </div>
+  </section>
+
+  <footer>
+    <div class="wrap">
+      <p>Application interactive · d'après « Lecture 5a: Taylor Approximations » — Applied Mathematics for Business, BBA 2025-2026.</p>
+      <p class="small">Tout est calculé en JavaScript dans le navigateur. Aucune donnée n'est envoyée.</p>
+    </div>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ============================================================
+   MATH CORE
+   ============================================================ */
+function factorial(n){ let r=1; for(let i=2;i<=n;i++) r*=i; return r; }
+function sign(v){ return v>1e-12?1:(v<-1e-12?-1:0); }
+
+// Library of functions: { f, deriv:[f^(0), f^(1), ...], label, valid(x) }
+const FUNCS = {
+  exp:   { f:x=>Math.exp(x), deriv:[x=>Math.exp(x)], label:"eˣ", domain:x=>true },
+  gauss: { f:x=>Math.exp(-x*x), deriv:[x=>Math.exp(-x*x), x=>-2*x*Math.exp(-x*x), x=>(4*x*x-2)*Math.exp(-x*x), x=>(-8*x*x*x+12*x)*Math.exp(-x*x), x=>(16*x*x*x*x-48*x*x+12)*Math.exp(-x*x), x=>(-32*Math.pow(x,5)+160*Math.pow(x,3)-120*x)*Math.exp(-x*x)], label:"e^(−x²)", domain:x=>true },
+  ln:    { f:x=>Math.log(x), deriv:[x=>Math.log(x), x=>1/x, x=>-1/(x*x), x=>2/(x*x*x), x=>-6/Math.pow(x,4), x=>24/Math.pow(x,5), x=>-120/Math.pow(x,6), x=>720/Math.pow(x,7), x=>-5040/Math.pow(x,8), x=>40320/Math.pow(x,9), x=>-362880/Math.pow(x,10)], label:"ln(x)", domain:x=>x>0 },
+  sin:   { f:x=>Math.sin(x), deriv:[x=>Math.sin(x), x=>Math.cos(x), x=>-Math.sin(x), x=>-Math.cos(x), x=>Math.sin(x), x=>Math.cos(x), x=>-Math.sin(x), x=>-Math.cos(x), x=>Math.sin(x), x=>Math.cos(x), x=>-Math.sin(x)], label:"sin(x)", domain:x=>true },
+  cos:   { f:x=>Math.cos(x), deriv:[x=>Math.cos(x), x=>-Math.sin(x), x=>-Math.cos(x), x=>Math.sin(x), x=>Math.cos(x), x=>-Math.sin(x), x=>-Math.cos(x), x=>Math.sin(x), x=>Math.cos(x), x=>-Math.sin(x), x=>-Math.cos(x)], label:"cos(x)", domain:x=>true },
+  sqrt:  { f:x=>Math.sqrt(x), deriv:[x=>Math.sqrt(x), x=>0.5/Math.sqrt(x), x=>-0.25/Math.pow(x,1.5), x=>0.375/Math.pow(x,2.5), x=>-0.9375/Math.pow(x,3.5), x=>3.28125/Math.pow(x,4.5)], label:"√x", domain:x=>x>0 },
+  inv:   { f:x=>1/(1-x), deriv:[x=>1/(1-x), x=>1/Math.pow(1-x,2), x=>2/Math.pow(1-x,3), x=>6/Math.pow(1-x,4), x=>24/Math.pow(1-x,5), x=>120/Math.pow(1-x,6), x=>720/Math.pow(1-x,7), x=>5040/Math.pow(1-x,8), x=>40320/Math.pow(1-x,9), x=>362880/Math.pow(1-x,10), x=>3628800/Math.pow(1-x,11)], label:"1/(1−x)", domain:x=>x!==1 },
+  ln1p:  { f:x=>Math.log(1+x), deriv:[x=>Math.log(1+x), x=>1/(1+x), x=>-1/Math.pow(1+x,2), x=>2/Math.pow(1+x,3), x=>-6/Math.pow(1+x,4), x=>24/Math.pow(1+x,5), x=>-120/Math.pow(1+x,6), x=>720/Math.pow(1+x,7), x=>-5040/Math.pow(1+x,8), x=>40320/Math.pow(1+x,9), x=>-362880/Math.pow(1+x,10)], label:"ln(1+x)", domain:x=>x>-1 }
+};
+
+// Get f^(k)(a): use explicit list if available, else fall back to symbolic pattern for exp/sin/cos
+function derivAt(fnKey, k, a){
+  const F = FUNCS[fnKey];
+  if(k < F.deriv.length) return F.deriv[k](a);
+  // exp/sin/cos cycle
+  if(fnKey==="exp") return Math.exp(a);
+  if(fnKey==="sin") return [Math.sin,Math.cos,x=>-Math.sin(x),x=>-Math.cos(x)][k%4](a);
+  if(fnKey==="cos") return [Math.cos,x=>-Math.sin(x),x=>-Math.cos(x),Math.sin][k%4](a);
+  // generic: not enough derivatives known
+  return NaN;
+}
+
+// Build Taylor polynomial coefficients (around a) for given fn, order n.
+// Returns array of [c_i] such that P(x) = sum c_i (x-a)^i
+function taylorCoeffs(fnKey, n, a){
+  const c=[];
+  for(let i=0;i<=n;i++){ c.push(derivAt(fnKey,i,a)/factorial(i)); }
+  return c;
+}
+// Evaluate Taylor polynomial given coeffs (around a)
+function evalTaylor(coeffs, a, x){
+  let dx = x-a, term=1, sum=0;
+  for(let i=0;i<coeffs.length;i++){ sum += coeffs[i]*term; term*=dx; }
+  return sum;
+}
+// Format polynomial as a readable string around a
+function fmtTaylor(coeffs, a, name="P"){
+  const sup=["⁰","¹","²","³","⁴","⁵","⁶","⁷","⁸","⁹","¹⁰","¹¹","¹²"];
+  // shift term: x-a as a readable string
+  let shift;
+  if(Math.abs(a)<1e-12) shift="x";
+  else if(a>0) shift=`(x−${fmtCoef(a)})`;
+  else shift=`(x+${fmtCoef(-a)})`;
+  const parts=[];
+  for(let i=0;i<coeffs.length;i++){
+    const c = coeffs[i];
+    if(Math.abs(c) < 1e-12) continue;
+    const dc = Math.abs(c);
+    const isOne = Math.abs(dc-1)<1e-9;
+    const numStr = fmtCoef(dc);
+    const signStr = parts.length===0 ? (c<0?"−":"") : (c<0?" − ":" + ");
+    let t = "";
+    if(i===0) t = numStr;
+    else if(i===1) t = (isOne?"":numStr) + shift;
+    else { const expo = sup[i]||"^"+i; t = (isOne?"":numStr) + (shift==="x"?`x${expo}`:`${shift}${expo}`); }
+    parts.push(signStr + t);
+  }
+  if(parts.length===0) return `${name}(x) = 0`;
+  return `${name}(x) = ` + parts.join("");
+}
+function fmtCoef(v){
+  if(Math.abs(v-Math.round(v))<1e-9) return String(Math.round(v));
+  return (+v.toFixed(4)).toString();
+}
+
+/* ============================================================
+   PLOT ENGINE (Canvas, auto-axes)
+   ============================================================ */
+const COLORS = { axis:"#3a4670", grid:"#1f2a48", text:"#9aa3c0", exact:"#5cc8ff", Pn:"#b07cff", L:"#ffb454", Q:"#54e2a3", pt:"#ff6b8a" };
+const PALETTE = ["#5cc8ff","#b07cff","#ffb454","#54e2a3","#ff6b8a","#7ad7ff","#c89bff","#ffd28a"];
+
+function makePlot(canvas){
+  const ctx = canvas.getContext("2d");
+  function resize(){
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * dpr; canvas.height = (rect.width*canvas.height/canvas.width) * dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  resize();
+  return {
+    ctx, canvas, resize,
+    draw(opts){
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      ctx.clearRect(0,0,w,h);
+      const xMin=opts.xMin, xMax=opts.xMax;
+      // compute y range from curves
+      let yMin=opts.yMin, yMax=opts.yMax;
+      if(yMin===undefined||yMax===undefined){
+        let lo=Infinity, hi=-Infinity;
+        const curves = opts.curves||[];
+        for(const cv of curves){
+          for(let i=0;i<=200;i++){
+            const x = xMin + (xMax-xMin)*i/200;
+            if(cv.domain && !cv.domain(x)) continue;
+            const y = cv.f(x);
+            if(isFinite(y)){ lo=Math.min(lo,y); hi=Math.max(hi,y); }
+          }
+        }
+        if(!isFinite(lo)){ lo=-1; hi=1; }
+        const pad = (hi-lo)*0.15 || 1;
+        yMin = (yMin===undefined)? lo-pad : yMin;
+        yMax = (yMax===undefined)? hi+pad : yMax;
+      }
+      const X = x=> (x-xMin)/(xMax-xMin)*w;
+      const Y = y=> h - (y-yMin)/(yMax-yMin)*h;
+      // grid
+      ctx.strokeStyle = COLORS.grid; ctx.lineWidth=1; ctx.fillStyle=COLORS.text; ctx.font="11px ui-monospace,monospace";
+      const gx = niceTicks(xMin,xMax);
+      for(const t of gx){ ctx.beginPath(); ctx.moveTo(X(t),0); ctx.lineTo(X(t),h); ctx.stroke();
+        if(Math.abs(t)>1e-9){ ctx.fillText(fmtNum(t), X(t)+3, h-4); } }
+      const gy = niceTicks(yMin,yMax);
+      for(const t of gy){ ctx.beginPath(); ctx.moveTo(0,Y(t)); ctx.lineTo(w,Y(t)); ctx.stroke();
+        if(Math.abs(t)>1e-9){ ctx.fillText(fmtNum(t), 4, Y(t)-3); } }
+      // axes
+      ctx.strokeStyle=COLORS.axis; ctx.lineWidth=1.5;
+      if(yMin<=0 && yMax>=0){ ctx.beginPath(); ctx.moveTo(0,Y(0)); ctx.lineTo(w,Y(0)); ctx.stroke(); }
+      if(xMin<=0 && xMax>=0){ ctx.beginPath(); ctx.moveTo(X(0),0); ctx.lineTo(X(0),h); ctx.stroke(); }
+      // curves
+      for(const cv of (opts.curves||[])){
+        ctx.strokeStyle = cv.color; ctx.lineWidth = cv.dashed?2.2:2.6;
+        if(cv.dashed) ctx.setLineDash([6,4]); else ctx.setLineDash([]);
+        ctx.beginPath();
+        let drawing=false;
+        for(let i=0;i<=400;i++){
+          const x = xMin + (xMax-xMin)*i/400;
+          if(cv.domain && !cv.domain(x)){ drawing=false; continue; }
+          const y = cv.f(x);
+          if(!isFinite(y) || y<yMin-(yMax-yMin) || y>yMax+(yMax-yMin)){ drawing=false; continue; }
+          const px=X(x), py=Y(y);
+          if(!drawing){ ctx.moveTo(px,py); drawing=true; } else ctx.lineTo(px,py);
+        }
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+      // marker point
+      if(opts.marker){
+        const {x,y}=opts.marker;
+        if(x>=xMin && x<=xMax && y>=yMin && y<=yMax){
+          ctx.fillStyle=COLORS.pt; ctx.beginPath(); ctx.arc(X(x),Y(y),5,0,7); ctx.fill();
+          ctx.strokeStyle="#0c1124"; ctx.lineWidth=1.5; ctx.stroke();
+        }
+      }
+      // vertical line at a
+      if(opts.vline!==undefined && opts.vline>=xMin && opts.vline<=xMax){
+        ctx.strokeStyle="rgba(255,107,138,.5)"; ctx.setLineDash([4,4]); ctx.lineWidth=1.5;
+        ctx.beginPath(); ctx.moveTo(X(opts.vline),0); ctx.lineTo(X(opts.vline),h); ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+  };
+}
+function niceTicks(a,b){
+  const span=b-a; if(span<=0) return [0];
+  const raw=span/6; const mag=Math.pow(10,Math.floor(Math.log10(raw)));
+  const norm=raw/mag; let step;
+  if(norm<1.5) step=1; else if(norm<3) step=2; else if(norm<7) step=5; else step=10;
+  step*=mag;
+  const out=[]; const start=Math.ceil(a/step)*step;
+  for(let v=start; v<=b+1e-9; v+=step) out.push(+v.toFixed(10));
+  return out;
+}
+function fmtNum(v){
+  if(Math.abs(v)<1e-9) return "0";
+  if(Math.abs(v)>=1000||Math.abs(v)<0.01) return v.toExponential(1);
+  return (+v.toFixed(2)).toString();
+}
+
+/* ============================================================
+   SECTION 1 — INTRO : f(x) vs p(x)
+   ============================================================ */
+(function(){
+  const canvas = document.getElementById("cv-intro");
+  const plot = makePlot(canvas);
+  const wSlider = document.getElementById("intro-w");
+  const wVal = document.getElementById("intro-w-val");
+  const info = document.getElementById("intro-info");
+  let show = "both";
+  document.querySelectorAll("[data-intro-show]").forEach(b=>{
+    b.addEventListener("click",()=>{
+      document.querySelectorAll("[data-intro-show]").forEach(x=>x.classList.remove("active"));
+      b.classList.add("active"); show=b.dataset.introShow; render();
+    });
+  });
+  // f(x) = e^(x/(x-1)) * ln(1+x^2) ; p(x) = x^2 - x^3 - x^4/4
+  const fExact = x=>{
+    const denom = x-1;
+    if(Math.abs(denom)<1e-9) return NaN;
+    const expo = x/denom;
+    if(expo>50) return NaN;
+    return Math.exp(expo)*Math.log(1+x*x);
+  };
+  const pPoly = x=> x*x - x*x*x - x*x*x*x/4;
+  function render(){
+    const w = +wSlider.value; wVal.textContent = w.toFixed(2);
+    const curves=[];
+    if(show!=="p") curves.push({f:fExact, color:COLORS.exact, domain:x=>Math.abs(x-1)>1e-9});
+    if(show!=="f") curves.push({f:pPoly, color:COLORS.Pn});
+    plot.draw({xMin:-w, xMax:w, curves});
+    // sample diff at x = w/2
+    const xs = w/2;
+    const ff = fExact(xs), pp = pPoly(xs);
+    info.innerHTML = `<span class="k">x = ${xs.toFixed(3)} :</span> <span class="v">f=${isFinite(ff)?ff.toFixed(5):"—"}</span> · <span class="v">p=${pp.toFixed(5)}</span> · <span class="k">|f−p| = ${(isFinite(ff)?Math.abs(ff-pp):NaN).toExponential(2)}</span>`;
+  }
+  wSlider.addEventListener("input",render);
+  window.addEventListener("resize",()=>{ plot.resize(); render(); });
+  render();
+})();
+
+/* ============================================================
+   SECTION 2 — POLYNOMES playground
+   ============================================================ */
+(function(){
+  const canvas = document.getElementById("cv-poly");
+  const plot = makePlot(canvas);
+  const sliders = ["p-c0","p-c1","p-c2","p-c3","p-c4","p-c5"].map(id=>document.getElementById(id));
+  const vals = sliders.map(s=>document.getElementById(s.id+"-val"));
+  const formula = document.getElementById("p-formula");
+  function render(){
+    const c = sliders.map(s=>+s.value);
+    vals.forEach((v,i)=>v.textContent = c[i].toFixed(1));
+    const sup=["⁰","¹","²","³","⁴","⁵"];
+    const parts=[];
+    for(let i=0;i<c.length;i++){
+      if(Math.abs(c[i])<1e-9) continue;
+      const signStr = parts.length===0 ? (c[i]<0?"−":"") : (c[i]<0?" − ":" + ");
+      const num = Math.abs(c[i]);
+      const numStr = (Math.abs(num-Math.round(num))<1e-9)? String(Math.round(num)) : num.toFixed(1);
+      const isOne = Math.abs(num-1)<1e-9;
+      let t;
+      if(i===0) t = numStr;
+      else if(i===1) t = (isOne?"":numStr) + "x";
+      else t = (isOne?"":numStr) + `x${sup[i]}`;
+      parts.push(signStr+t);
+    }
+    formula.textContent = parts.length? "p(x) = "+parts.join("") : "p(x) = 0";
+    const f = x=>{ let s=0,t=1; for(let i=0;i<c.length;i++){ s+=c[i]*t; t*=x; } return s; };
+    plot.draw({xMin:-3,xMax:3, curves:[{f,color:COLORS.exact}], marker:{x:0,y:c[0]}});
+  }
+  sliders.forEach(s=>s.addEventListener("input",render));
+  window.addEventListener("resize",()=>{ plot.resize(); render(); });
+  render();
+})();
+
+/* ============================================================
+   SECTION 3 — CLOCHE : L(x), Q(x)
+   ============================================================ */
+(function(){
+  const canvas = document.getElementById("cv-cloche");
+  const plot = makePlot(canvas);
+  const wSlider = document.getElementById("cl-w");
+  const wVal = document.getElementById("cl-w-val");
+  const info = document.getElementById("cl-info");
+  const visible = {g:true, L:true, Q:true};
+  document.querySelectorAll("#cl-toggles [data-cl]").forEach(b=>{
+    b.addEventListener("click",()=>{ const k=b.dataset.cl; visible[k]=!visible[k]; b.classList.toggle("active"); render(); });
+  });
+  const g = x=>Math.exp(-x*x), L=_=>1, Q=x=>1-x*x;
+  function render(){
+    const w=+wSlider.value; wVal.textContent=w.toFixed(2);
+    const curves=[];
+    if(visible.g) curves.push({f:g, color:COLORS.exact});
+    if(visible.L) curves.push({f:L, color:COLORS.L, dashed:true});
+    if(visible.Q) curves.push({f:Q, color:COLORS.Q});
+    plot.draw({xMin:-w,xMax:w, curves, marker:{x:0,y:1}});
+    const xs=w*0.6;
+    info.innerHTML = `<span class="k">x=${xs.toFixed(2)} :</span> g=${g(xs).toFixed(4)} · L=${L(xs).toFixed(4)} · Q=${Q(xs).toFixed(4)} · <span class="k">|g−Q|=${Math.abs(g(xs)-Q(xs)).toExponential(2)}</span>`;
+  }
+  wSlider.addEventListener("input",render);
+  window.addEventListener("resize",()=>{ plot.resize(); render(); });
+  render();
+})();
+
+/* ============================================================
+   SECTION 4 — THEOREME workshop
+   ============================================================ */
+(function(){
+  const canvas = document.getElementById("cv-theoreme");
+  const plot = makePlot(canvas);
+  const fnSel = document.getElementById("th-fn");
+  const aSlider = document.getElementById("th-a");
+  const aVal = document.getElementById("th-a-val");
+  const aNote = document.getElementById("th-a-note");
+  const nSlider = document.getElementById("th-n");
+  const nVal = document.getElementById("th-n-val");
+  const zoom = document.getElementById("th-zoom");
+  const zoomVal = document.getElementById("th-zoom-val");
+  const polyEl = document.getElementById("th-poly");
+  const legendEl = document.getElementById("th-legend");
+  const info = document.getElementById("th-info");
+  const show = {exact:true, pn:true, all:false};
+  document.querySelectorAll("[data-th-show]").forEach(b=>{
+    b.addEventListener("click",()=>{
+      const k=b.dataset.thShow;
+      if(k==="all"){ show.all=!show.all; b.classList.toggle("active"); }
+      else { show[k]=!show[k]; b.classList.toggle("active"); }
+      render();
+    });
+  });
+  function render(){
+    const fk = fnSel.value;
+    const F = FUNCS[fk];
+    const a = +aSlider.value, n = +nSlider.value, z = +zoom.value;
+    aVal.textContent=a.toFixed(1); nVal.textContent=n; zoomVal.textContent=z.toFixed(1);
+    // domain check
+    if(!F.domain(a)){ aNote.textContent="⚠ a hors du domaine de f"; aNote.style.color="var(--warn)"; }
+    else { aNote.textContent=`f(a) = ${F.f(a).toFixed(4)}`; aNote.style.color="var(--muted)"; }
+    const coeffs = taylorCoeffs(fk, n, a);
+    polyEl.textContent = fmtTaylor(coeffs, a, `P${sub(n)}`);
+    const curves=[];
+    if(show.exact) curves.push({f:F.f, color:COLORS.exact, domain:F.domain});
+    if(show.all){
+      for(let k=0;k<=n;k++){
+        const cc = taylorCoeffs(fk, k, a);
+        curves.push({f:x=>evalTaylor(cc,a,x), color:PALETTE[k%PALETTE.length], domain:F.domain, dashed:k!==n});
+      }
+    } else if(show.pn){
+      curves.push({f:x=>evalTaylor(coeffs,a,x), color:COLORS.Pn, domain:F.domain, dashed:true});
+    }
+    plot.draw({xMin:a-z, xMax:a+z, curves, vline:a, marker:{x:a,y:F.domain(a)?F.f(a):NaN}});
+    // legend
+    legendEl.innerHTML="";
+    if(show.exact) legendEl.appendChild(leg(COLORS.exact, `${F.label} exacte`));
+    if(show.all){ for(let k=0;k<=n;k++) legendEl.appendChild(leg(PALETTE[k%PALETTE.length], `P${sub(k)}`, true)); }
+    else if(show.pn) legendEl.appendChild(leg(COLORS.Pn, `P${sub(n)}`, true));
+    // info
+    const xa = a+z*0.5;
+    const yExact = F.domain(xa)? F.f(xa) : NaN;
+    const yPn = evalTaylor(coeffs,a,xa);
+    info.innerHTML = `<span class="k">x=${xa.toFixed(2)} :</span> f=${isFinite(yExact)?yExact.toFixed(5):"—"} · P${sub(n)}=${yPn.toFixed(5)} · <span class="k">erreur=${isFinite(yExact)?Math.abs(yExact-yPn).toExponential(2):"—"}</span>`;
+  }
+  function leg(color,text,dashed){
+    const s=document.createElement("span"); s.innerHTML=`<span class="swatch" style="background:${color};${dashed?'opacity:.7':''}"></span>${text}`; return s;
+  }
+  function sub(n){ return ["₀","₁","₂","₃","₄","₅","₆","₇","₈","₉","₁₀"][n]||n; }
+  // restrict a to domain when function changes
+  fnSel.addEventListener("change",()=>{
+    const F=FUNCS[fnSel.value];
+    if(!F.domain(+aSlider.value)){ aSlider.value = (fnSel.value==="ln")?1:(fnSel.value==="sqrt")?1:(fnSel.value==="ln1p")?0:0; }
+    render();
+  });
+  [aSlider,nSlider,zoom].forEach(el=>el.addEventListener("input",render));
+  window.addEventListener("resize",()=>{ plot.resize(); render(); });
+  render();
+})();
+
+/* ============================================================
+   SECTION 5 — EXEMPLES : e^x and ln(x)
+   ============================================================ */
+// Exemple 1: e^x
+(function(){
+  const canvas=document.getElementById("cv-exp");
+  const plot=makePlot(canvas);
+  const nSlider=document.getElementById("ex-n"); const nVal=document.getElementById("ex-n-val");
+  const info=document.getElementById("ex-info");
+  function render(){
+    const n=+nSlider.value; nVal.textContent=n;
+    const curves=[{f:x=>Math.exp(x), color:COLORS.exact}];
+    for(let k=0;k<=n;k++){
+      const c=taylorCoeffs("exp",k,0);
+      curves.push({f:x=>evalTaylor(c,0,x), color:PALETTE[k%PALETTE.length], dashed:k!==n});
+    }
+    plot.draw({xMin:-3,xMax:3, curves});
+    const x=1;
+    info.innerHTML=`<span class="k">e¹ exact = ${Math.exp(1).toFixed(5)}</span> · P${n}(1) = ${evalTaylor(taylorCoeffs("exp",n,0),0,1).toFixed(5)} · <span class="k">erreur = ${Math.abs(Math.exp(1)-evalTaylor(taylorCoeffs("exp",n,0),0,1)).toExponential(2)}</span>`;
+  }
+  nSlider.addEventListener("input",render);
+  window.addEventListener("resize",()=>{ plot.resize(); render(); });
+  render();
+})();
+// Exemple 2: ln(x) around 1
+(function(){
+  const canvas=document.getElementById("cv-ln");
+  const plot=makePlot(canvas);
+  const nSlider=document.getElementById("ln-n"); const nVal=document.getElementById("ln-n-val");
+  const visible={exact:true, pn:true};
+  document.querySelectorAll("[data-ln]").forEach(b=>{
+    b.addEventListener("click",()=>{ const k=b.dataset.ln; visible[k]=!visible[k]; b.classList.toggle("active"); render(); });
+  });
+  function render(){
+    const n=+nSlider.value; nVal.textContent=n;
+    const curves=[];
+    if(visible.exact) curves.push({f:x=>Math.log(x), color:COLORS.exact, domain:x=>x>0});
+    if(visible.pn){ const c=taylorCoeffs("ln",n,1); curves.push({f:x=>evalTaylor(c,1,x), color:COLORS.Pn, domain:x=>x>0, dashed:true}); }
+    plot.draw({xMin:0.05,xMax:2, curves, vline:1, marker:{x:1,y:0}});
+  }
+  nSlider.addEventListener("input",render);
+  window.addEventListener("resize",()=>{ plot.resize(); render(); });
+  render();
+})();
+
+/* ============================================================
+   SECTION 6 — ESQUISSES workshop
+   ============================================================ */
+(function(){
+  const canvas=document.getElementById("cv-sketch");
+  const plot=makePlot(canvas);
+  const ids=["sk-a","sk-h0","sk-h1","sk-h2","sk-h3","sk-h4","sk-h5"];
+  const inputs=ids.map(id=>document.getElementById(id));
+  const polyEl=document.getElementById("sk-poly");
+  const signEl=document.getElementById("sk-sign");
+  document.getElementById("sk-preset1").addEventListener("click",()=>{
+    const v=[1,2,3,0,0,0,4]; inputs.forEach((inp,i)=>inp.value=v[i]); render();
+  });
+  document.getElementById("sk-preset2").addEventListener("click",()=>{
+    const v=[-2,2,0,0,0,0,-2]; inputs.forEach((inp,i)=>inp.value=v[i]); render();
+  });
+  function render(){
+    const [a,h0,h1,h2,h3,h4,h5]=inputs.map(i=>+i.value);
+    const coeffs=[h0, h1, h2/2, h3/6, h4/24, h5/120];
+    polyEl.textContent = fmtTaylor(coeffs, a, "P₅");
+    const Pf = x=>evalTaylor(coeffs,a,x);
+    const Lf = x=>h0 + h1*(x-a);
+    // first nonzero coefficient beyond degree 1
+    let firstK=-1;
+    for(let k=2;k<coeffs.length;k++){ if(Math.abs(coeffs[k])>1e-12){ firstK=k; break; } }
+    let msg;
+    if(firstK===-1){ msg="La tangente coïncide avec P₅ (aucun terme supérieur). On ne peut pas décider."; }
+    else{
+      const c=coeffs[firstK];
+      const even = firstK%2===0;
+      if(even){
+        msg = c>0 ? "Le terme dominant (degré pair, positif) place la courbe <b>au-dessus</b> de la tangente des <b>deux côtés</b> de a (minimum local)." : "Le terme dominant (degré pair, négatif) place la courbe <b>en dessous</b> de la tangente des <b>deux côtés</b> de a (maximum local).";
+      } else {
+        msg = c>0 ? "Le terme dominant (degré impair, positif) place la courbe <b>en dessous à gauche</b> et <b>au-dessus à droite</b> de a (point d'inflexion croissant)." : "Le terme dominant (degré impair, négatif) place la courbe <b>au-dessus à gauche</b> et <b>en dessous à droite</b> de a (point d'inflexion décroissant).";
+      }
+    }
+    signEl.querySelector("span").innerHTML = msg;
+    const span=2.5;
+    plot.draw({xMin:a-span,xMax:a+span, curves:[{f:Pf,color:COLORS.exact},{f:Lf,color:COLORS.L,dashed:true}], vline:a, marker:{x:a,y:h0}});
+  }
+  inputs.forEach(i=>i.addEventListener("input",render));
+  window.addEventListener("resize",()=>{ plot.resize(); render(); });
+  render();
+})();
+
+/* ============================================================
+   SECTION 7 — EXERCICES interactifs
+   ============================================================ */
+// Exercise 1: cos(x) around 0 -> P2 = 1 - x^2/2
+(function(){
+  const c0=document.getElementById("ex1-c0"), c1=document.getElementById("ex1-c1"), c2=document.getElementById("ex1-c2");
+  const res=document.getElementById("ex1-result");
+  document.getElementById("ex1-check").addEventListener("click",()=>{
+    const a=+c0.value, b=+c1.value, c=+c2.value;
+    const ok = Math.abs(a-1)<0.01 && Math.abs(b)<0.01 && Math.abs(c+0.5)<0.01;
+    res.innerHTML = ok
+      ? '<span style="color:var(--good)">✓ Correct ! P₂(x) = 1 − x²/2.</span>'
+      : '<span style="color:var(--bad)">✗ Pas tout à fait. cos(0)=1, cos′(0)=0, cos″(0)=−1 → c₂=−1/2.</span>';
+  });
+  document.getElementById("ex1-reset").addEventListener("click",()=>{ c0.value="";c1.value="";c2.value="";res.textContent=""; });
+})();
+// Exercise 2: sin(x)
+(function(){
+  const canvas=document.getElementById("cv-ex2");
+  const plot=makePlot(canvas);
+  const nSlider=document.getElementById("ex2-n"); const nVal=document.getElementById("ex2-n-val");
+  function render(){
+    const n=+nSlider.value; nVal.textContent=n;
+    const curves=[{f:x=>Math.sin(x), color:COLORS.exact}];
+    const c=taylorCoeffs("sin",n,0);
+    curves.push({f:x=>evalTaylor(c,0,x), color:COLORS.Pn, dashed:true});
+    plot.draw({xMin:-4,xMax:4, curves});
+  }
+  nSlider.addEventListener("input",render);
+  window.addEventListener("resize",()=>{ plot.resize(); render(); });
+  render();
+})();
+// Exercise 3: 1/(1-x)
+(function(){
+  const canvas=document.getElementById("cv-ex3");
+  const plot=makePlot(canvas);
+  const nSlider=document.getElementById("ex3-n"); const nVal=document.getElementById("ex3-n-val");
+  function render(){
+    const n=+nSlider.value; nVal.textContent=n;
+    const curves=[{f:x=>1/(1-x), color:COLORS.exact, domain:x=>Math.abs(x-1)>0.01}];
+    const c=taylorCoeffs("inv",n,0);
+    curves.push({f:x=>evalTaylor(c,0,x), color:COLORS.Pn, dashed:true});
+    plot.draw({xMin:-1.2,xMax:1.8, curves, vline:0});
+  }
+  nSlider.addEventListener("input",render);
+  window.addEventListener("resize",()=>{ plot.resize(); render(); });
+  render();
+})();
+// Exercise 5: e^0.3 numeric
+(function(){
+  const ans=document.getElementById("ex5-ans");
+  const res=document.getElementById("ex5-result");
+  document.getElementById("ex5-check").addEventListener("click",()=>{
+    const v=+ans.value;
+    if(!isFinite(v)){ res.innerHTML='<span style="color:var(--bad)">Entrez une valeur.</span>'; return; }
+    const ok=Math.abs(v-1.3495)<0.001;
+    res.innerHTML = ok
+      ? '<span style="color:var(--good)">✓ Correct ! P₃(0.3) = 1 + 0.3 + 0.045 + 0.0045 = 1.3495.</span>'
+      : '<span style="color:var(--bad)">✗ Réponse attendue ≈ 1.3495 (e^0.3 exact ≈ 1.34986).</span>';
+  });
+})();
+</script>
+</body>
+</html>
